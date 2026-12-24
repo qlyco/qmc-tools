@@ -386,6 +386,6 @@ function _draw()
   text(string.format("%d:%d", row, column), 560, 0, TEXT_COLOR)
   fillrect(0, STATUS_TOP, 640, CHAR_HEIGHT, BAR_COLOR)
 
-  local help = "Ctrl+  S save  Z undo  Y redo  C copy line  X cut line  V paste line    Esc leave"
+  local help = "Ctrl+S: save  Ctrl+Z/Y: undo  Ctrl+C/X/V: copy, cut, paste a line  Esc: leave"
   text(message_frames > 0 and message or help, CHAR_WIDTH, STATUS_TOP, TEXT_COLOR)
 end

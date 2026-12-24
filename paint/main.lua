@@ -495,7 +495,7 @@ end
 
 local function draw_status()
   local file = path .. " " .. width .. "x" .. height .. (is_changed and " *" or "")
-  local help = "Sprite " .. selected - 1 .. "  Left/Right: change  Right click: color  Ctrl+Z/Y: undo"
+  local help = "Sprite " .. selected - 1 .. "  Left/Right: next  Right click: color  Ctrl+Z/Y: undo"
 
   text(message_frames > 0 and message or file, LEFT, STATUS_TOP, TEXT_COLOR)
   text(help, LEFT, HELP_TOP, TEXT_COLOR)
