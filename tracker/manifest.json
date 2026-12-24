@@ -1,0 +1,10 @@
+{
+  "description": "Create songs: tracker tune.qsong",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/undo"
+  ]
+}

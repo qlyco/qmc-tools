@@ -1,0 +1,7 @@
+{
+  "description": "A calculator",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ]
+}

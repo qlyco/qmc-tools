@@ -1,0 +1,10 @@
+{
+  "description": "Create sound effects: sound jump.wav",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/undo"
+  ]
+}

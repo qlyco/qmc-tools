@@ -1,0 +1,10 @@
+{
+  "description": "Draw sprites: paint hero.qspr 16 16",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/undo"
+  ]
+}

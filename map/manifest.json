@@ -1,0 +1,10 @@
+{
+  "description": "Create maps: map level.qmap town.qspr 100 64",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/undo"
+  ]
+}

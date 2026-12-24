@@ -1,0 +1,10 @@
+{
+  "description": "Edit text files: edit hello.lua",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/undo"
+  ]
+}

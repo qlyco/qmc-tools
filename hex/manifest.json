@@ -1,0 +1,7 @@
+{
+  "description": "View and edit bytes: hex hero.qspr",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ]
+}
