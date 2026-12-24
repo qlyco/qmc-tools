@@ -1,0 +1,13 @@
+{
+  "description": "Create maps: map level.qmap",
+  "files": [
+    "manifest.json",
+    "icons.bmp",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/libui",
+    "qlycoworks.com/qmc-libs/libuiplus",
+    "qlycoworks.com/qmc-libs/libundo"
+  ]
+}

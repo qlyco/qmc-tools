@@ -1,0 +1,15 @@
+{
+  "description": "Draw pictures: paint town.bmp 16x16",
+  "files": [
+    "manifest.json",
+    "checker.bmp",
+    "icons.bmp",
+    "main.lua",
+    "picture.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/libui",
+    "qlycoworks.com/qmc-libs/libuiplus",
+    "qlycoworks.com/qmc-libs/libundo"
+  ]
+}

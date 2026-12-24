@@ -1,0 +1,12 @@
+{
+  "description": "View and edit bytes: hex hero.bmp",
+  "files": [
+    "manifest.json",
+    "icons.bmp",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/libui",
+    "qlycoworks.com/qmc-libs/libuiplus"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Play a sound: sndplay jump.wav",
+  "files": [
+    "manifest.json",
+    "icons.bmp",
+    "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/libui"
+  ]
+}

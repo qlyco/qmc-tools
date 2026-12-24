@@ -1,0 +1,14 @@
+{
+  "packages": {
+    "calc": "A calculator",
+    "edit": "Edit text files: edit hello.lua",
+    "hex": "View and edit bytes: hex hero.bmp",
+    "imgview": "Look at an image: imgview hero.bmp",
+    "map": "Create maps: map level.qmap",
+    "meshview": "Look at a 3D model: meshview ship.obj",
+    "paint": "Draw pictures: paint town.bmp 16x16",
+    "sampler": "Create sounds: sampler jump.wav",
+    "sndplay": "Play a sound: sndplay jump.wav",
+    "tracker": "Create songs: tracker tune.qsong"
+  }
+}

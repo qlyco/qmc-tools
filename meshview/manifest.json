@@ -1,0 +1,7 @@
+{
+  "description": "Look at a 3D model: meshview ship.obj",
+  "files": [
+    "manifest.json",
+    "main.lua"
+  ]
+}
