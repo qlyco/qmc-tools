@@ -2,10 +2,11 @@
   "packages": {
     "calc": "A calculator",
     "edit": "Edit text files: edit hello.lua",
-    "hex": "View and edit bytes: hex hero.qspr",
-    "map": "Create maps: map level.qmap town.qspr 100 64",
-    "paint": "Draw sprites: paint hero.qspr 16 16",
+    "hex": "View and edit bytes: hex hero.bmp",
+    "map": "Create maps: map level.qmap town.bmp 16 16 100 64",
+    "paint": "Draw sprites: paint hero.bmp 16 16",
     "sound": "Create sound effects: sound jump.wav",
-    "tracker": "Create songs: tracker tune.qsong"
+    "tracker": "Create songs: tracker tune.qsong",
+    "view": "Look at an image: view hero.bmp"
   }
 }

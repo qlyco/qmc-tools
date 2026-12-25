@@ -1,3 +1,5 @@
+local ui = include("ui.lua")
+
 local CHAR_WIDTH = 8
 local CHAR_HEIGHT = 12
 local BYTES_PER_ROW = 16
@@ -9,13 +11,11 @@ local HEX_LEFT = 11 * CHAR_WIDTH
 local HEX_WIDTH = 3 * CHAR_WIDTH
 local TEXT_LEFT = 61 * CHAR_WIDTH
 local WHEEL_ROWS = 3
-local MESSAGE_FRAMES = 180
 local HELP = "Tab: hex or text  Ctrl+S: save  Ctrl+Z/Y: undo  Esc: leave"
 
 local BACKGROUND_COLOR = 0
 local TEXT_COLOR = 3
 local QUIET_COLOR = 2
-local BAR_COLOR = 24
 local CURSOR_COLOR = 25
 local OTHER_CURSOR_COLOR = 1
 
@@ -31,13 +31,6 @@ local is_leaving = false
 local is_mouse_down = false
 local changes = {}
 local change_count = 0
-local message = ""
-local message_frames = 0
-
-local function say(text_to_show)
-  message = text_to_show
-  message_frames = MESSAGE_FRAMES
-end
 
 local function move_to(place)
   cursor_place = math.clamp(place, 0, math.max(0, size - 1))
@@ -114,13 +107,13 @@ local function save()
     is_changed = false
   end
 
-  say(is_ok and "Saved" or "Cannot save")
+  ui.toast(is_ok and "Saved" or "Cannot save")
 end
 
 local function leave()
   if is_changed and not is_leaving then
     is_leaving = true
-    say("Not saved! Esc again to leave")
+    ui.toast("Not saved! Esc again to leave")
     return
   end
 
@@ -209,7 +202,15 @@ if #args < 1 then
 end
 
 path = fullpath(args[1])
-bytes = buffer.fromstring(fetch(path))
+
+local content, err = fetch(path)
+
+if content == nil then
+  print(path .. ": " .. err)
+  exit(1)
+end
+
+bytes = buffer.fromstring(content)
 size = buffer.len(bytes)
 
 function _update()
@@ -227,11 +228,11 @@ function _update()
   local cursor_row = cursor_place // BYTES_PER_ROW
 
   top_row = math.clamp(top_row, cursor_row - ROWS + 1, cursor_row)
-  message_frames = math.max(0, message_frames - 1)
 end
 
 function _draw()
   clear(BACKGROUND_COLOR)
+  ui.start()
 
   if size > 0 then
     draw_cursor()
@@ -243,9 +244,8 @@ function _draw()
     end
   end
 
-  fillrect(0, 0, 640, CHAR_HEIGHT, BAR_COLOR)
-  text(path .. (is_changed and " *" or ""), PLACE_LEFT, 0, TEXT_COLOR)
-  text(string.format("%X of %X", cursor_place, size), TEXT_LEFT, 0, TEXT_COLOR)
-  fillrect(0, STATUS_TOP, 640, CHAR_HEIGHT, BAR_COLOR)
-  text(message_frames > 0 and message or HELP, PLACE_LEFT, STATUS_TOP, TEXT_COLOR)
+  ui.bar(path .. (is_changed and " *" or ""), string.format("%X of %X", cursor_place, size), 0)
+  ui.status(HELP)
+
+  ui.finish()
 end

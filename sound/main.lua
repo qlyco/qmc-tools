@@ -7,7 +7,6 @@ local LOUDEST = 127
 local MIDDLE = 128
 local NOTES_PER_OCTAVE = 12
 local LONGEST_TIME = 3
-local MESSAGE_FRAMES = 180
 
 local LEFT = 12
 local VIEW_TOP = 28
@@ -23,7 +22,9 @@ local CANVAS_TOP = 186
 local CANVAS_HEIGHT = 128
 local CANVAS_SCALE = 2
 local CANVAS_WIDTH = WAVE_LENGTH * CANVAS_SCALE
-local WAVES_LEFT = 192
+local WAVES_LEFT = 190
+local WAVES_WIDTH = 152
+local WAVES_STEP = 26
 local SLIDERS_LEFT = 352
 local SLIDERS_TOP = 164
 local SLIDER_STEP = 19
@@ -79,13 +80,6 @@ local playing = nil
 local is_changed = false
 local is_leaving = false
 local history = nil
-local message = ""
-local message_frames = 0
-
-local function say(text_to_show)
-  message = text_to_show
-  message_frames = MESSAGE_FRAMES
-end
 
 local function mark_changed()
   is_outdated = true
@@ -283,7 +277,7 @@ local function keep_selection()
     recording_settings.Sustain, recording_settings.Volume = 100, 100
     mark_changed()
   else
-    say("Select a part first")
+    ui.toast("Select a part first")
   end
 end
 
@@ -291,7 +285,7 @@ local function save()
   local is_ok = pcall(storesound, path, { samples = result, repeats = repeats })
 
   is_changed = is_changed and not is_ok
-  say(is_ok and "Saved" or "Cannot save")
+  ui.toast(is_ok and "Saved" or "Cannot save")
 end
 
 local function open_file()
@@ -311,7 +305,7 @@ end
 local function leave()
   if is_changed and not is_leaving then
     is_leaving = true
-    say("Not saved! Esc again to leave")
+    ui.toast("Not saved! Esc again to leave")
     return
   end
 
@@ -341,15 +335,10 @@ function _update()
   if keyp("space") then
     if playing then stop() else play() end
   end
-
-  message_frames = math.max(0, message_frames - 1)
 end
 
 local function draw_title()
-  local info = string.format("%.3f seconds", #result / RATE)
-
-  text(message_frames > 0 and message or path .. (is_changed and " *" or ""), LEFT, 10, TEXT_COLOR)
-  text(info, LEFT + VIEW_WIDTH - #info * 8, 10, TEXT_COLOR)
+  ui.bar(path .. (is_changed and " *" or ""), string.format("%.3f seconds", #result / RATE), 0)
 end
 
 local function to_view_x(sample)
@@ -431,29 +420,27 @@ local function draw_buttons()
   end
 end
 
+local function choose_wave(row, choices, selected)
+  return ui.choice(choices, selected, WAVES_LEFT, CANVAS_TOP + row * WAVES_STEP, WAVES_WIDTH, BUTTON_HEIGHT)
+end
+
 local function draw_wave_buttons()
-  for i, name in SHAPES do
-    local y = CANVAS_TOP + (i - 1) * 26
+  local choice = choose_wave(0, { "Square", "Triangle" }, source)
 
-    if ui.button(name, WAVES_LEFT, y, 64, BUTTON_HEIGHT, { is_selected = source == name }) then
-      choose_shape(name)
-      mark_changed()
-    end
+  choice = choose_wave(1, { "Saw", "Sine" }, choice)
+  choice = choose_wave(2, has_recording and { "Noise", "Recording" } or { "Noise" }, choice)
+
+  if choice == source then
+    return
   end
 
-  if ui.button("Noise", WAVES_LEFT + 70, CANVAS_TOP, 78, BUTTON_HEIGHT, { is_selected = source == "Noise" }) then
-    source = "Noise"
-    mark_changed()
+  if table.find(SHAPES, choice) then
+    choose_shape(choice)
+  else
+    source = choice
   end
 
-  if has_recording then
-    local options = { is_selected = source == "Recording" }
-
-    if ui.button("Recording", WAVES_LEFT + 70, CANVAS_TOP + 26, 78, BUTTON_HEIGHT, options) then
-      source = "Recording"
-      mark_changed()
-    end
-  end
+  mark_changed()
 end
 
 local function set_wave(x, y)
@@ -549,7 +536,7 @@ function _draw()
   draw_wave_buttons()
   draw_sliders()
 
-  text("Space: play   Drag over the sound: select   Ctrl+S: save   Ctrl+Z/Y: undo", LEFT, 342, TEXT_COLOR)
+  ui.status("Space: play  Drag over the sound: select  Ctrl+S: save  Ctrl+Z/Y: undo")
 
   if is_outdated and not ui.is_mouse_down() then
     is_outdated = false
@@ -558,7 +545,9 @@ function _draw()
     if pcall(make_result) then
       play()
     else
-      say("Too long")
+      ui.toast("Too long")
     end
   end
+
+  ui.finish()
 end

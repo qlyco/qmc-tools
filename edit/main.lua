@@ -1,3 +1,4 @@
+local ui = include("ui.lua")
 local undo = include("undo")
 
 local CHAR_WIDTH = 8
@@ -9,14 +10,13 @@ local TEXT_COLUMNS = COLUMNS - GUTTER
 local TEXT_TOP = CHAR_HEIGHT
 local STATUS_TOP = 29 * CHAR_HEIGHT
 local BLINK_FRAMES = 30
-local MESSAGE_FRAMES = 180
 local UNDO_FRAMES = 20
 local WHEEL_ROWS = 3
 local INDENT = "  "
+local HELP = "Ctrl+S: save  Ctrl+Z/Y: undo  Ctrl+C/X/V: copy, cut, paste a line  Esc: leave"
 
 local BACKGROUND_COLOR = 0
 local TEXT_COLOR = 3
-local BAR_COLOR = 24
 local NUMBER_LINE_COLOR = 1
 local CURSOR_COLOR = 14
 local KEYWORD_COLOR = 26
@@ -39,17 +39,10 @@ local left_column = 1
 local is_changed = false
 local is_leaving = false
 local clipboard = ""
-local message = ""
-local message_frames = 0
 local blink = 0
 local is_mouse_down = false
 local history = nil
 local frames_until_step = nil
-
-local function say(text_to_show)
-  message = text_to_show
-  message_frames = MESSAGE_FRAMES
-end
 
 local function character_count(line)
   return utf8.len(line) or #line
@@ -160,7 +153,7 @@ end
 
 local function copy_line()
   clipboard = lines[row]
-  say("Line copied")
+  ui.toast("Line copied")
 end
 
 local function cut_line()
@@ -171,7 +164,7 @@ local function cut_line()
   end
 
   mark_changed()
-  say("Line cut")
+  ui.toast("Line cut")
 end
 
 local function paste_line()
@@ -185,16 +178,16 @@ local function save()
 
   if is_ok then
     is_changed = false
-    say("Saved")
+    ui.toast("Saved")
   else
-    say((tostring(problem):gsub("^[^:]*:%d+: ", "")))
+    ui.toast((tostring(problem):gsub("^[^:]*:%d+: ", "")))
   end
 end
 
 local function leave()
   if is_changed and not is_leaving then
     is_leaving = true
-    say("Not saved! Esc again to leave")
+    ui.toast("Not saved! Esc again to leave")
     return
   end
 
@@ -203,11 +196,17 @@ end
 
 local function load_file()
   if fstat(path) == nil then
-    say("New file")
+    ui.toast("New file")
     return
   end
 
-  local content = fetch(path):gsub("\r\n", "\n"):gsub("\t", INDENT):gsub("\n$", "")
+  local content, err = fetch(path)
+
+  if content == nil then
+    error(path .. ": " .. err, 0)
+  end
+
+  content = content:gsub("\r\n", "\n"):gsub("\t", INDENT):gsub("\n$", "")
   lines = content:split("\n")
 end
 
@@ -315,7 +314,7 @@ end
 path = fullpath(args[1])
 
 if fstat(path) == "folder" then
-  print(path .. ": is a folder")
+  print(path .. ": not a file")
   exit(1)
 end
 
@@ -354,11 +353,11 @@ function _update()
   end
 
   blink = (row ~= old_row or column ~= old_column) and 0 or blink + 1
-  message_frames = math.max(0, message_frames - 1)
 end
 
 function _draw()
   clear(BACKGROUND_COLOR)
+  ui.start()
   clip(GUTTER * CHAR_WIDTH, TEXT_TOP, TEXT_COLUMNS * CHAR_WIDTH, ROWS * CHAR_HEIGHT)
 
   for i = 0, ROWS - 1 do
@@ -381,11 +380,8 @@ function _draw()
     fillrect(x, TEXT_TOP + (row - top_row) * CHAR_HEIGHT, 2, CHAR_HEIGHT, CURSOR_COLOR)
   end
 
-  fillrect(0, 0, 640, CHAR_HEIGHT, BAR_COLOR)
-  text(path .. (is_changed and " *" or ""), CHAR_WIDTH, 0, TEXT_COLOR)
-  text(string.format("%d:%d", row, column), 560, 0, TEXT_COLOR)
-  fillrect(0, STATUS_TOP, 640, CHAR_HEIGHT, BAR_COLOR)
+  ui.bar(path .. (is_changed and " *" or ""), row .. ":" .. column, 0)
+  ui.status(HELP)
 
-  local help = "Ctrl+S: save  Ctrl+Z/Y: undo  Ctrl+C/X/V: copy, cut, paste a line  Esc: leave"
-  text(message_frames > 0 and message or help, CHAR_WIDTH, STATUS_TOP, TEXT_COLOR)
+  ui.finish()
 end

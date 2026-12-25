@@ -5,16 +5,16 @@ local LEFT = 160
 local TOP = 8
 local VIEW_WIDTH = 472
 local VIEW_HEIGHT = 312
-local PANEL_LEFT = 8
-local PANEL_WIDTH = 144
+local PANEL_LEFT = 4
+local PANEL_WIDTH = 152
 local BUTTON_HEIGHT = 20
 local TOOLS_TOP = 34
 local PALETTE_TOP = 64
-local PALETTE_HEIGHT = 256
-local SAVE_TOP = 330
-local STATUS_TOP = 326
-local HELP_TOP = 342
+local PALETTE_HEIGHT = 252
+local SAVE_TOP = 322
+local FILE_TOP = 328
 
+local DEFAULT_TILE_SIZE = 16
 local DEFAULT_WIDTH = 40
 local DEFAULT_HEIGHT = 23
 local LARGEST_SIZE = 256
@@ -23,7 +23,6 @@ local PLACE_SIZE = 2
 local MASK_COUNT = 8
 local MASK_STEP = 30
 local TOOLS = { "Draw", "Square", "Fill" }
-local MESSAGE_FRAMES = 180
 local RIGHT_BUTTON = 2
 
 local BACKGROUND_COLOR = 1
@@ -34,13 +33,14 @@ local SAVE_COLOR = 17
 local MASK_COLORS = { 6, 22, 14, 19, 11, 30, 3, 8 }
 
 if args[2] == nil then
-  print("usage: map <file> <sprites> <width> <height>")
+  print("usage: map <file> <image> <tile width> <tile height> <width> <height>")
   exit(1)
 end
 
 local path = fullpath(args[1])
-local sprites = loadsprites(args[2])
-local tile_width, tile_height = sprites.width, sprites.height
+local tile_width = tonumber(args[3]) or DEFAULT_TILE_SIZE
+local tile_height = tonumber(args[4]) or tile_width
+local sprites = loadsprites(args[2], tile_width, tile_height)
 local tile_count = math.min(sprites.count, MOST_TILES)
 
 local map = { width = 0, height = 0, tiles = buffer.create(0) }
@@ -58,13 +58,6 @@ local history = nil
 local needs_undo_step = false
 local is_changed = false
 local is_leaving = false
-local message = ""
-local message_frames = 0
-
-local function say(text_to_show)
-  message = text_to_show
-  message_frames = MESSAGE_FRAMES
-end
 
 local function mark_changed()
   is_changed = true
@@ -92,7 +85,7 @@ local function resize(width, height)
 end
 
 local function open_map()
-  local width, height = tonumber(args[3]), tonumber(args[4])
+  local width, height = tonumber(args[5]), tonumber(args[6])
 
   local is_new = fstat(path) ~= "file"
 
@@ -148,6 +141,7 @@ local function paint_square(column, row)
 end
 
 -- Fills all connected places with the same tile, also when it changes the masks.
+-- https://en.wikipedia.org/wiki/Flood_fill
 local function fill_from(column, row)
   local old_tile = gettile(map, column, row)
   local waiting = { { column, row } }
@@ -182,19 +176,20 @@ local function save()
   local is_ok = pcall(storemap, path, map)
 
   is_changed = is_changed and not is_ok
-  say(is_ok and "Saved" or "Cannot save")
+  ui.toast(is_ok and "Saved" or "Cannot save")
 end
 
 local function leave()
   if is_changed and not is_leaving then
     is_leaving = true
-    say("Not saved! Esc again to leave")
+    ui.toast("Not saved! Esc again to leave")
     return
   end
 
   exit()
 end
 
+loadpalette(args[2])
 open_map()
 brush_tile = 0
 history = undo.new(buffer.tostring(map.tiles))
@@ -218,8 +213,6 @@ function _update()
   if key("right") then scroll(tile_width / 2, 0) end
   if key("up") then scroll(0, -tile_height / 2) end
   if key("down") then scroll(0, tile_height / 2) end
-
-  message_frames = math.max(0, message_frames - 1)
 end
 
 local function view_size()
@@ -401,23 +394,12 @@ local function draw_mask_buttons()
 end
 
 local function draw_panel()
-  fillrect(0, 0, LEFT - 4, 360, PANEL_COLOR)
+  fillrect(0, 0, LEFT - 4, 348, PANEL_COLOR)
 
-  if ui.button("Tiles", PANEL_LEFT, TOP, 70, BUTTON_HEIGHT, { is_selected = not is_mask_mode }) then
-    is_mask_mode = false
-  end
+  local mode = is_mask_mode and "Masks" or "Tiles"
 
-  if ui.button("Masks", PANEL_LEFT + 74, TOP, 70, BUTTON_HEIGHT, { is_selected = is_mask_mode }) then
-    is_mask_mode = true
-  end
-
-  for i, name in TOOLS do
-    local x = PANEL_LEFT + (i - 1) * 49
-
-    if ui.button(name, x, TOOLS_TOP, 46, BUTTON_HEIGHT, { is_selected = tool_name == name }) then
-      tool_name = name
-    end
-  end
+  is_mask_mode = ui.choice({ "Tiles", "Masks" }, mode, PANEL_LEFT, TOP, PANEL_WIDTH, BUTTON_HEIGHT) == "Masks"
+  tool_name = ui.choice(TOOLS, tool_name, PANEL_LEFT, TOOLS_TOP, PANEL_WIDTH, BUTTON_HEIGHT)
 
   if is_mask_mode then
     draw_mask_buttons()
@@ -436,9 +418,9 @@ local function draw_status()
   local file = path:match("[^/]+$") .. " " .. map.width .. "x" .. map.height .. (is_changed and " *" or "")
   local place = string.format("%d, %d  tile %s  mask %d", column, row, tile or "-", mask)
 
-  text(message_frames > 0 and message or file, LEFT, STATUS_TOP, TEXT_COLOR)
-  text(place, 632 - #place * 8, STATUS_TOP, TEXT_COLOR)
-  text("Arrows: scroll  Tab: tiles or masks  Right click: choose", LEFT, HELP_TOP, QUIET_COLOR)
+  text(file, LEFT, FILE_TOP, TEXT_COLOR)
+  text(place, 632 - #place * 8, FILE_TOP, TEXT_COLOR)
+  ui.status("Arrows: scroll  Tab: tiles or masks  Right click: choose  Ctrl+Z/Y: undo")
 end
 
 function _draw()
@@ -454,4 +436,6 @@ function _draw()
     needs_undo_step = false
     undo.add(history, buffer.tostring(map.tiles))
   end
+
+  ui.finish()
 end

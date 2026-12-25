@@ -15,7 +15,6 @@ local MIDDLE_OCTAVE = 4
 local MOST_INSTRUMENTS = 12
 local MOST_PLACES = 255
 local LONGEST_TIME = 3
-local MESSAGE_FRAMES = 180
 
 local NOTE_NAMES = { "C-", "C#", "D-", "D#", "E-", "F-", "F#", "G-", "G#", "A-", "A#", "B-" }
 local NOTE_KEYS = { "a", "w", "s", "e", "d", "f", "t", "g", "y", "h", "u", "j", "k" }
@@ -24,7 +23,7 @@ local LEFT = 8
 local GRID_LEFT = 36
 local GRID_TOP = 94
 local ROW_HEIGHT = 12
-local VISIBLE_ROWS = 22
+local VISIBLE_ROWS = 21
 local COLUMN_WIDTH = 82
 local ORDER_TOP = 48
 local ORDER_WIDTH = 24
@@ -32,8 +31,7 @@ local VISIBLE_PLACES = 13
 local PANEL_LEFT = 376
 local PANEL_WIDTH = 256
 local LIST_TOP = 92
-local LIST_STEP = 13
-local VISIBLE_FILES = 18
+local VISIBLE_FILES = 17
 local BUTTON_HEIGHT = 20
 local SLIDER_STEP = 16
 
@@ -71,7 +69,6 @@ local selected_instrument = 1
 local octave = 0
 local held_key = nil
 local files = nil
-local first_file = 1
 
 local playing = nil
 local is_playing_outdated = false
@@ -79,13 +76,6 @@ local history = nil
 local needs_undo_step = false
 local is_changed = false
 local is_leaving = false
-local message = ""
-local message_frames = 0
-
-local function say(text_to_show)
-  message = text_to_show
-  message_frames = MESSAGE_FRAMES
-end
 
 local function mark_changed()
   is_changed = true
@@ -186,7 +176,7 @@ end
 
 local function insert_place(pattern_number)
   if #song.order == MOST_PLACES then
-    say("Song is full")
+    ui.toast("Song is full")
     return
   end
 
@@ -285,7 +275,7 @@ local function press_note(number)
   local instrument = song.instruments[selected_instrument]
 
   if instrument == nil then
-    say("Add an instrument first")
+    ui.toast("Add an instrument first")
     return
   end
 
@@ -352,7 +342,7 @@ local function save()
   local is_ok = pcall(storesong, path, to_playable_song(song.order))
 
   is_changed = is_changed and not is_ok
-  say(is_ok and "Saved" or "Cannot save")
+  ui.toast(is_ok and "Saved" or "Cannot save")
 end
 
 local function leave()
@@ -360,7 +350,7 @@ local function leave()
     files = nil
   elseif is_changed and not is_leaving then
     is_leaving = true
-    say("Not saved! Esc again to leave")
+    ui.toast("Not saved! Esc again to leave")
   else
     exit()
   end
@@ -426,7 +416,6 @@ local function use_keys()
 end
 
 function _update()
-  message_frames = math.max(0, message_frames - 1)
 
   if held_key and not key(held_key.key) then
     stopsound(held_key.channel)
@@ -449,7 +438,7 @@ function _update()
 end
 
 local function draw_top()
-  text(message_frames > 0 and message or path .. (is_changed and " *" or ""), LEFT, 6, TEXT_COLOR)
+  ui.bar(path .. (is_changed and " *" or ""), "", 0)
 
   if ui.button(playing == "song" and "Stop" or "Play song", LEFT, 22, 84, BUTTON_HEIGHT) then
     if playing == "song" then stop() else play_song() end
@@ -581,41 +570,24 @@ local function draw_grid()
   end
 end
 
-local function list_row(label, i, is_selected)
-  local y = LIST_TOP + (i - 1) * LIST_STEP
+local function draw_files(sounds)
+  local names = {}
 
-  if is_selected then
-    fillrect(PANEL_LEFT, y - 1, PANEL_WIDTH, LIST_STEP, CURSOR_COLOR)
+  for i, sound in sounds do
+    names[i] = sound.name
   end
 
-  text(label, PANEL_LEFT + 6, y, TEXT_COLOR)
-
-  return ui.pressed(PANEL_LEFT, y - 1, PANEL_WIDTH, LIST_STEP)
-end
-
-local function draw_files()
-  if files == nil then
-    return
-  end
-
-  local _, _, _, wheel = mouse()
-
-  first_file = math.clamp(first_file - wheel * 3, 1, math.max(1, #files - VISIBLE_FILES + 1))
   text("Choose a sound", PANEL_LEFT, 76, TEXT_COLOR)
-  fillrect(PANEL_LEFT, LIST_TOP - 2, PANEL_WIDTH, VISIBLE_FILES * LIST_STEP + 4, PANEL_COLOR)
 
-  for i = first_file, math.min(first_file + VISIBLE_FILES - 1, #files) do
-    if list_row(files[i].name, i - first_file + 1, false) then
-      local is_ok = pcall(add_instrument, files[i])
+  local chosen = ui.list(names, nil, PANEL_LEFT, LIST_TOP, PANEL_WIDTH, VISIBLE_FILES)
 
-      if not is_ok then say("Not a WAV file") end
+  if chosen then
+    local is_ok = pcall(add_instrument, sounds[chosen])
 
-      files = nil
-      return
-    end
+    if not is_ok then ui.toast("Not a WAV file") end
   end
 
-  if ui.button("Cancel", PANEL_LEFT, 334, PANEL_WIDTH, BUTTON_HEIGHT) then
+  if chosen or ui.button("Cancel", PANEL_LEFT, 322, PANEL_WIDTH, BUTTON_HEIGHT) then
     files = nil
   end
 end
@@ -640,19 +612,20 @@ end
 
 local function draw_instruments()
   text("Instruments", PANEL_LEFT, 76, TEXT_COLOR)
-  fillrect(PANEL_LEFT, LIST_TOP - 2, PANEL_WIDTH, MOST_INSTRUMENTS * LIST_STEP + 2, PANEL_COLOR)
+
+  local names = {}
 
   for i, instrument in song.instruments do
-    if list_row(string.format("%02d %s", i, instrument.path), i, i == selected_instrument) then
-      selected_instrument = i
-    end
+    names[i] = string.format("%02d %s", i, instrument.path)
   end
+
+  selected_instrument = ui.list(names, selected_instrument, PANEL_LEFT, LIST_TOP, PANEL_WIDTH, MOST_INSTRUMENTS)
 
   if ui.button("Add", PANEL_LEFT, 250, 124, BUTTON_HEIGHT) then
     if #song.instruments < MOST_INSTRUMENTS then
       files = find_files()
     else
-      say("Too many instruments")
+      ui.toast("Too many instruments")
     end
   end
 
@@ -663,9 +636,6 @@ local function draw_instruments()
   if song.instruments[selected_instrument] then
     draw_envelope(song.instruments[selected_instrument])
   end
-
-  text("A to K: note   Z X: octave " .. MIDDLE_OCTAVE + octave, PANEL_LEFT, 336, QUIET_COLOR)
-  text("0-9: volume  O: off  Del: clear", PANEL_LEFT, 347, QUIET_COLOR)
 end
 
 function _draw()
@@ -678,13 +648,17 @@ function _draw()
   draw_grid()
 
   if files then
-    draw_files()
+    draw_files(files)
   else
     draw_instruments()
   end
+
+  ui.status("A to K: note  O: off  Del: clear  0-9: volume  Space: play", "Z/X: octave " .. MIDDLE_OCTAVE + octave)
 
   if needs_undo_step and not ui.is_mouse_down() then
     needs_undo_step = false
     undo.add(history, take_state())
   end
+
+  ui.finish()
 end

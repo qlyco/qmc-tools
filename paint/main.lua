@@ -11,23 +11,20 @@ local SMALLEST_CELL_WITH_GRID = 8
 local STRIP_TOP = 300
 local STRIP_HEIGHT = 34
 local STRIP_GAP = 6
-local STATUS_TOP = 336
-local HELP_TOP = 348
+local FILE_TOP = 336
 
 local SWATCH_WIDTH = 26
 local SWATCH_HEIGHT = 18
 local SWATCH_COLUMNS = 4
 local PANEL_LEFT = 4
 local PANEL_WIDTH = 104
-local TOOLS_TOP = 158
-local TOOL_HEIGHT = 22
-local TOOL_STEP = 25
+local TOOLS_TOP = 155
+local TOOL_HEIGHT = 21
+local TOOL_STEP = 24
 
 local COLOR_COUNT = 32
 local TRANSPARENT = 32
 local BRUSH_SIZES = { 1, 2, 4 }
-local TOOLS = { "Draw", "Line", "Square", "Circle", "Fill" }
-local MESSAGE_FRAMES = 180
 local RIGHT_BUTTON = 2
 
 local BACKGROUND_COLOR = 1
@@ -35,11 +32,12 @@ local PANEL_COLOR = 0
 local TEXT_COLOR = 3
 local SAVE_COLOR = 17
 
-local path = fullpath(args[1] or "/home/sprites.qspr")
+local path = fullpath(args[1] or "/home/sprites.bmp")
 local width = tonumber(args[2]) or 16
 local height = tonumber(args[3]) or width
 local cell = 0
 
+local columns = 1
 local sprites = {}
 local selected = 1
 local brush_color = 6
@@ -54,13 +52,6 @@ local is_changed = false
 local is_leaving = false
 local is_canvas_outdated = true
 local last_column, last_row = nil, nil
-local message = ""
-local message_frames = 0
-
-local function say(text_to_show)
-  message = text_to_show
-  message_frames = MESSAGE_FRAMES
-end
 
 local function mark_changed()
   is_changed = true
@@ -204,6 +195,7 @@ local function paint_shape(column, row)
   is_canvas_outdated = true
 end
 
+-- https://en.wikipedia.org/wiki/Flood_fill
 local function fill_from(column, row)
   local old_color = get_color(column, row)
 
@@ -262,18 +254,18 @@ local function save()
     parts[i] = buffer.tostring(pixels)
   end
 
-  local file = { width = width, height = height, pixels = table.concat(parts) }
+  local file = { width = width, height = height, columns = columns, pixels = table.concat(parts) }
   local is_ok = pcall(storesprites, path, file)
 
   is_changed = is_changed and not is_ok
-  say(is_ok and "Saved" or "Cannot save")
+  ui.toast(is_ok and "Saved" or "Cannot save")
 end
 
 local function load_sprites()
   local file = loadsprites(path, width, height)
-  local size = file.width * file.height
+  local size = width * height
 
-  width, height = file.width, file.height
+  columns = file.columns
 
   for i = 1, file.count do
     local pixels = file.pixels:sub((i - 1) * size + 1, i * size)
@@ -284,15 +276,11 @@ end
 local function leave()
   if is_changed and not is_leaving then
     is_leaving = true
-    say("Not saved! Esc again to leave")
+    ui.toast("Not saved! Esc again to leave")
     return
   end
 
   exit()
-end
-
-if fstat(path) == "file" then
-  load_sprites()
 end
 
 cell = math.min(CANVAS_WIDTH // width, CANVAS_HEIGHT // height)
@@ -302,7 +290,10 @@ if cell < SMALLEST_CELL or width < 1 or height < 1 or width % 1 ~= 0 or height %
   exit(1)
 end
 
-if #sprites == 0 then
+if fstat(path) == "file" then
+  loadpalette(path)
+  load_sprites()
+else
   sprites[1] = buffer.create(width * height)
   clear_sprite()
 end
@@ -320,8 +311,6 @@ function _update()
 
   if keyp("left") then select_sprite(selected - 1) end
   if keyp("right") then select_sprite(selected + 1) end
-
-  message_frames = math.max(0, message_frames - 1)
 end
 
 local function mouse_cell()
@@ -394,7 +383,7 @@ local function draw_canvas()
 end
 
 local function draw_colors()
-  fillrect(0, 0, LEFT - 8, 360, PANEL_COLOR)
+  fillrect(0, 0, LEFT - 8, 348, PANEL_COLOR)
 
   for number = 0, COLOR_COUNT - 1 do
     local x = PANEL_LEFT + number % SWATCH_COLUMNS * SWATCH_WIDTH
@@ -412,12 +401,15 @@ local function draw_colors()
   end
 end
 
-local function tool(label, row, column, columns, options)
-  local tool_width = (PANEL_WIDTH - (columns - 1) * 4) // columns
-  local x = PANEL_LEFT + (column - 1) * (tool_width + 4)
-  local y = TOOLS_TOP + (row - 1) * TOOL_STEP
+local function tool_y(row)
+  return TOOLS_TOP + (row - 1) * TOOL_STEP
+end
 
-  return ui.button(label, x, y, tool_width, TOOL_HEIGHT, options)
+local function tool(label, row, column, column_count, options)
+  local tool_width = (PANEL_WIDTH - (column_count - 1) * 4) // column_count
+  local x = PANEL_LEFT + (column - 1) * (tool_width + 4)
+
+  return ui.button(label, x, tool_y(row), tool_width, TOOL_HEIGHT, options)
 end
 
 local function draw_tools()
@@ -425,16 +417,12 @@ local function draw_tools()
     brush_color = TRANSPARENT
   end
 
-  for i, size in BRUSH_SIZES do
-    if tool(tostring(size), 2, i, 3, { is_selected = brush_size == size }) then
-      brush_size = size
-    end
-  end
+  brush_size = ui.choice(BRUSH_SIZES, brush_size, PANEL_LEFT, tool_y(2), PANEL_WIDTH, TOOL_HEIGHT)
+  tool_name = ui.choice({ "Draw", "Line" }, tool_name, PANEL_LEFT, tool_y(3), PANEL_WIDTH, TOOL_HEIGHT)
+  tool_name = ui.choice({ "Square", "Circle" }, tool_name, PANEL_LEFT, tool_y(4), PANEL_WIDTH, TOOL_HEIGHT)
 
-  for i, name in TOOLS do
-    if tool(name, 3 + (i - 1) // 2, (i - 1) % 2 + 1, 2, { is_selected = tool_name == name }) then
-      tool_name = name
-    end
+  if tool("Fill", 5, 1, 2, { is_selected = tool_name == "Fill" }) then
+    tool_name = "Fill"
   end
 
   if tool("Solid", 5, 2, 2, { is_selected = is_solid }) then
@@ -495,10 +483,9 @@ end
 
 local function draw_status()
   local file = path .. " " .. width .. "x" .. height .. (is_changed and " *" or "")
-  local help = "Sprite " .. selected - 1 .. "  Left/Right: next  Right click: color  Ctrl+Z/Y: undo"
 
-  text(message_frames > 0 and message or file, LEFT, STATUS_TOP, TEXT_COLOR)
-  text(help, LEFT, HELP_TOP, TEXT_COLOR)
+  text(file, LEFT, FILE_TOP, TEXT_COLOR)
+  ui.status("Left/Right: next  Right click: color  Ctrl+Z/Y: undo", "Sprite " .. selected - 1)
 end
 
 function _draw()
@@ -514,7 +501,7 @@ function _draw()
   draw_colors()
   draw_tools()
 
-  fillrect(LEFT - 8, STRIP_TOP - 2, 528, 62, BACKGROUND_COLOR)
+  fillrect(LEFT - 8, STRIP_TOP - 2, 528, 50, BACKGROUND_COLOR)
   draw_strip()
   draw_status()
 
@@ -522,4 +509,6 @@ function _draw()
     needs_undo_step = false
     undo.add(history, take_state())
   end
+
+  ui.finish()
 end
