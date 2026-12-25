@@ -1,16 +1,19 @@
-local ui = include("ui.lua")
+local ui = include("ui")
 local undo = include("undo")
 
-local LEFT = 160
+local LEFT = 184
 local TOP = 8
-local VIEW_WIDTH = 472
+local VIEW_WIDTH = 448
 local VIEW_HEIGHT = 312
-local PANEL_LEFT = 4
-local PANEL_WIDTH = 152
+local PANEL_LEFT = 8
+local PANEL_WIDTH = 164
 local BUTTON_HEIGHT = 20
-local TOOLS_TOP = 34
-local PALETTE_TOP = 64
-local PALETTE_HEIGHT = 252
+local TILE_SIZE_TOP = 34
+local MODES_TOP = 60
+local TOOLS_TOP = 86
+local PALETTE_TOP = 114
+local PALETTE_HEIGHT = 202
+local SIZE_WIDTH = 72
 local SAVE_TOP = 322
 local FILE_TOP = 328
 
@@ -21,9 +24,10 @@ local LARGEST_SIZE = 256
 local MOST_TILES = 255
 local PLACE_SIZE = 2
 local MASK_COUNT = 8
-local MASK_STEP = 30
+local MASK_STEP = 25
 local TOOLS = { "Draw", "Square", "Fill" }
 local RIGHT_BUTTON = 2
+local STATE_HEADER = "<I2I2"
 
 local BACKGROUND_COLOR = 1
 local PANEL_COLOR = 0
@@ -32,16 +36,16 @@ local QUIET_COLOR = 2
 local SAVE_COLOR = 17
 local MASK_COLORS = { 6, 22, 14, 19, 11, 30, 3, 8 }
 
-if args[2] == nil then
-  print("usage: map <file> <image> <tile width> <tile height> <width> <height>")
-  exit(1)
-end
-
-local path = fullpath(args[1])
+local path = fullpath(args[1] or "/home/new.qmap")
+local folder = path:match("^(.*)/")
+local images = {}
+local image_path = nil
+local image_name = nil
 local tile_width = tonumber(args[3]) or DEFAULT_TILE_SIZE
 local tile_height = tonumber(args[4]) or tile_width
-local sprites = loadsprites(args[2], tile_width, tile_height)
-local tile_count = math.min(sprites.count, MOST_TILES)
+local sprites = nil
+local tile_count = 0
+local size_texts = { tiles = "", map = "" }
 
 local map = { width = 0, height = 0, tiles = buffer.create(0) }
 local is_mask_mode = false
@@ -84,6 +88,69 @@ local function resize(width, height)
   end
 end
 
+local function to_size(width, height)
+  return width .. "x" .. height
+end
+
+local function read_size(size_text)
+  local width, height = size_text:match("^%s*(%d+)%s*x%s*(%d+)%s*$")
+  return tonumber(width), tonumber(height)
+end
+
+local function is_map_size(width, height)
+  return math.min(width, height) >= 1 and math.max(width, height) <= LARGEST_SIZE and width % 1 + height % 1 == 0
+end
+
+-- Without a fitting tile size there are no sprites, but the image stays chosen.
+local function load_image(new_path, width, height)
+  local had_sprites = sprites ~= nil
+  local is_ok, result = pcall(loadsprites, new_path, width, height)
+
+  image_path = new_path
+  image_name = image_path:match("[^/]*$")
+  tile_width, tile_height = math.max(width, 1), math.max(height, 1)
+  size_texts.tiles = to_size(tile_width, tile_height)
+  first_palette_row = 0
+
+  if not is_ok then
+    sprites = nil
+    tile_count = 0
+    ui.toast((result:gsub("^.*/", "")))
+    return
+  end
+
+  loadpalette(new_path)
+  sprites = result
+  tile_count = math.min(sprites.count, MOST_TILES)
+
+  if not had_sprites or brush_tile and brush_tile >= tile_count then
+    brush_tile = 0
+  end
+end
+
+local function find_images()
+  if fstat(folder .. "/") ~= "folder" then
+    return
+  end
+
+  for _, name in ls(folder .. "/") do
+    if name:lower():match("%.bmp$") then
+      table.insert(images, name)
+    end
+  end
+end
+
+-- A map like town.qmap starts with town.bmp, if there is one.
+local function open_image()
+  local same_name = path:match("[^/]*$"):gsub("%.%w+$", "") .. ".bmp"
+  local name = table.find(images, same_name) and same_name or images[1]
+  local first_path = args[2] and fullpath(args[2]) or name and folder .. "/" .. name
+
+  if first_path then
+    load_image(first_path, tile_width, tile_height)
+  end
+end
+
 local function open_map()
   local width, height = tonumber(args[5]), tonumber(args[6])
 
@@ -97,7 +164,7 @@ local function open_map()
 
   width, height = width or map.width, height or map.height
 
-  if math.min(width, height) < 1 or math.max(width, height) > LARGEST_SIZE or width % 1 + height % 1 > 0 then
+  if not is_map_size(width, height) then
     print("map size must be 1x1 to 256x256")
     exit(1)
   end
@@ -163,11 +230,19 @@ local function fill_from(column, row)
   end
 end
 
+-- The size is part of it, so that changing the size can be undone too.
+local function to_state()
+  return string.pack(STATE_HEADER, map.width, map.height) .. buffer.tostring(map.tiles)
+end
+
 local function change_history(direction)
   local state = direction(history)
 
   if state then
-    map.tiles = buffer.fromstring(state)
+    local width, height, start = string.unpack(STATE_HEADER, state)
+
+    map = { width = width, height = height, tiles = buffer.fromstring(state:sub(start)) }
+    size_texts.map = to_size(width, height)
     mark_changed()
   end
 end
@@ -189,10 +264,12 @@ local function leave()
   exit()
 end
 
-loadpalette(args[2])
 open_map()
-brush_tile = 0
-history = undo.new(buffer.tostring(map.tiles))
+find_images()
+open_image()
+size_texts.tiles = to_size(tile_width, tile_height)
+size_texts.map = to_size(map.width, map.height)
+history = undo.new(to_state())
 
 local function scroll(step_x, step_y)
   scroll_x = math.clamp(scroll_x + step_x, 0, math.max(0, map.width * tile_width - VIEW_WIDTH))
@@ -200,6 +277,10 @@ local function scroll(step_x, step_y)
 end
 
 function _update()
+  if ui.is_typing() or ui.is_popup_open() then
+    return
+  end
+
   if keyp("escape") then leave() end
 
   if key("ctrl") then
@@ -321,19 +402,20 @@ end
 
 local function draw_map()
   local width, height = view_size()
-  local mouse_x, mouse_y = mouse()
-  local is_over = mouse_x >= LEFT and mouse_y >= TOP and mouse_x < LEFT + width and mouse_y < TOP + height
 
   clip(LEFT, TOP, width, height)
   camera(scroll_x - LEFT, scroll_y - TOP)
   fillrect(scroll_x, scroll_y, width, height, PANEL_COLOR)
-  drawmap(map, sprites)
+
+  if sprites then
+    drawmap(map, sprites)
+  end
 
   if is_mask_mode then
     draw_masks()
   end
 
-  if is_over then
+  if ui.is_over(LEFT, TOP, width, height) then
     local column, row = mouse_place()
     rect(column * tile_width, row * tile_height, tile_width, tile_height, TEXT_COLOR)
   end
@@ -349,7 +431,7 @@ local function draw_tiles()
   local last_row_number = tile_count // columns
   local mouse_x, _, _, wheel = mouse()
 
-  if mouse_x < LEFT then
+  if mouse_x < LEFT and not ui.is_popup_open() then
     first_palette_row = math.clamp(first_palette_row - wheel, 0, math.max(0, last_row_number - rows + 1))
   end
 
@@ -361,7 +443,7 @@ local function draw_tiles()
     local y = PALETTE_TOP + (i // columns - first_palette_row) * step_y
     local tile = i > 0 and i - 1 or nil
 
-    if tile then
+    if tile and sprites then
       sprite(sprites, tile, x + 1, y + 1)
     else
       rect(x + 3, y + 3, tile_width - 4, tile_height - 4, QUIET_COLOR)
@@ -393,12 +475,69 @@ local function draw_mask_buttons()
   end
 end
 
+-- Returns the new size when typing ends with something else than Escape.
+local function size_input(name, size_text, x, y)
+  size_texts[name] = ui.input(name, size_texts[name], x, y, SIZE_WIDTH)
+
+  if ui.is_typing() or size_texts[name] == size_text then
+    return nil
+  end
+
+  local width, height = read_size(size_texts[name])
+
+  size_texts[name] = size_text
+
+  if keyp("escape") then
+    return nil
+  elseif width == nil then
+    ui.toast("Type a size like " .. size_text)
+  end
+
+  return width, height
+end
+
+local function draw_image_choice()
+  local new_name = ui.dropdown(images, image_name or "No images", PANEL_LEFT, TOP, PANEL_WIDTH)
+
+  if new_name ~= (image_name or "No images") then
+    load_image(folder .. "/" .. new_name, tile_width, tile_height)
+  end
+
+  text("Tile size", PANEL_LEFT, TILE_SIZE_TOP + 4, TEXT_COLOR)
+
+  local size_left = PANEL_LEFT + PANEL_WIDTH - SIZE_WIDTH
+  local width, height = size_input("tiles", to_size(tile_width, tile_height), size_left, TILE_SIZE_TOP)
+
+  if width and image_path then
+    load_image(image_path, width, height)
+  end
+end
+
+local function draw_map_size()
+  local name_width = #path:match("[^/]+$") * 8 + 16
+  local width, height = size_input("map", to_size(map.width, map.height), LEFT + name_width + 8, SAVE_TOP + 2)
+
+  if width == nil then
+    return
+  elseif not is_map_size(width, height) then
+    ui.toast("Map size must be 1x1 to 256x256")
+    return
+  end
+
+  resize(width, height)
+  scroll(0, 0)
+  size_texts.map = to_size(width, height)
+  undo.add(history, to_state())
+  mark_changed()
+end
+
 local function draw_panel()
   fillrect(0, 0, LEFT - 4, 348, PANEL_COLOR)
 
   local mode = is_mask_mode and "Masks" or "Tiles"
 
-  is_mask_mode = ui.choice({ "Tiles", "Masks" }, mode, PANEL_LEFT, TOP, PANEL_WIDTH, BUTTON_HEIGHT) == "Masks"
+  draw_image_choice()
+  is_mask_mode = ui.choice({ "Tiles", "Masks" }, mode, PANEL_LEFT, MODES_TOP, PANEL_WIDTH, BUTTON_HEIGHT) == "Masks"
   tool_name = ui.choice(TOOLS, tool_name, PANEL_LEFT, TOOLS_TOP, PANEL_WIDTH, BUTTON_HEIGHT)
 
   if is_mask_mode then
@@ -415,7 +554,7 @@ end
 local function draw_status()
   local column, row = mouse_place()
   local tile, mask = gettile(map, column, row)
-  local file = path:match("[^/]+$") .. " " .. map.width .. "x" .. map.height .. (is_changed and " *" or "")
+  local file = path:match("[^/]+$") .. (is_changed and " *" or "")
   local place = string.format("%d, %d  tile %s  mask %d", column, row, tile or "-", mask)
 
   text(file, LEFT, FILE_TOP, TEXT_COLOR)
@@ -431,10 +570,11 @@ function _draw()
   draw_map()
   draw_panel()
   draw_status()
+  draw_map_size()
 
   if needs_undo_step and not ui.is_mouse_down() then
     needs_undo_step = false
-    undo.add(history, buffer.tostring(map.tiles))
+    undo.add(history, to_state())
   end
 
   ui.finish()

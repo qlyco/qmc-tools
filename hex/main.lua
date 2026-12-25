@@ -1,4 +1,4 @@
-local ui = include("ui.lua")
+local ui = include("ui")
 
 local CHAR_WIDTH = 8
 local CHAR_HEIGHT = 12

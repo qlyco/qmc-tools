@@ -3,7 +3,7 @@
     "calc": "A calculator",
     "edit": "Edit text files: edit hello.lua",
     "hex": "View and edit bytes: hex hero.bmp",
-    "map": "Create maps: map level.qmap town.bmp 16 16 100 64",
+    "map": "Create maps: map level.qmap",
     "paint": "Draw sprites: paint hero.bmp 16 16",
     "sound": "Create sound effects: sound jump.wav",
     "tracker": "Create songs: tracker tune.qsong",

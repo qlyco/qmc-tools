@@ -1,4 +1,4 @@
-local ui = include("ui.lua")
+local ui = include("ui")
 local undo = include("undo")
 
 local CHAR_WIDTH = 8

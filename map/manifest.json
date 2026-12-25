@@ -1,5 +1,5 @@
 {
-  "description": "Create maps: map level.qmap town.bmp 16 16 100 64",
+  "description": "Create maps: map level.qmap",
   "files": [
     "manifest.json",
     "main.lua"

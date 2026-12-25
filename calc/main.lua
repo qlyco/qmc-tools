@@ -1,4 +1,4 @@
-local ui = include("ui.lua")
+local ui = include("ui")
 
 local LEFT = 180
 local TOP = 20
