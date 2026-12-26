@@ -285,8 +285,8 @@ function _update()
 
   if key("ctrl") then
     if keyp("s") then save() end
-    if keyp("z") then change_history(undo.back) end
-    if keyp("y") then change_history(undo.forward) end
+    if keyp("z", true) then change_history(undo.back) end
+    if keyp("y", true) then change_history(undo.forward) end
   end
 
   if keyp("tab") then is_mask_mode = not is_mask_mode end

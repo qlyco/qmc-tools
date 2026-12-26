@@ -264,24 +264,24 @@ local function handle_control_keys()
   if keyp("s") then save() end
   if keyp("x") then cut_line() end
   if keyp("v") then paste_line() end
-  if keyp("z") then change_history(undo.back) end
-  if keyp("y") then change_history(undo.forward) end
+  if keyp("z", true) then change_history(undo.back) end
+  if keyp("y", true) then change_history(undo.forward) end
 end
 
 local function handle_keys()
-  if keyp("up") then row -= 1 end
-  if keyp("down") then row += 1 end
-  if keyp("pageup") then row -= ROWS end
-  if keyp("pagedown") then row += ROWS end
+  if keyp("up", true) then row -= 1 end
+  if keyp("down", true) then row += 1 end
+  if keyp("pageup", true) then row -= ROWS end
+  if keyp("pagedown", true) then row += ROWS end
 
   clamp_cursor()
 
-  if keyp("left") then move_left() end
-  if keyp("right") then move_right() end
+  if keyp("left", true) then move_left() end
+  if keyp("right", true) then move_right() end
   if keyp("home") then column = 1 end
   if keyp("end") then column = character_count(lines[row]) + 1 end
-  if keyp("backspace") then delete_before() end
-  if keyp("delete") then delete_after() end
+  if keyp("backspace", true) then delete_before() end
+  if keyp("delete", true) then delete_after() end
 end
 
 local function handle_mouse()
@@ -339,8 +339,8 @@ function _update()
     insert_text(typed)
   end
 
-  if keyp("tab") then insert_text(INDENT) end
-  if keyp("enter") then break_line() end
+  if keyp("tab", true) then insert_text(INDENT) end
+  if keyp("enter", true) then break_line() end
 
   handle_mouse()
   clamp_cursor()

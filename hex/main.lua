@@ -122,12 +122,12 @@ end
 
 local function handle_keys()
   if keyp("escape") then leave() end
-  if keyp("left") then move_to(cursor_place - 1) end
-  if keyp("right") then move_to(cursor_place + 1) end
-  if keyp("up") and cursor_place >= BYTES_PER_ROW then move_to(cursor_place - BYTES_PER_ROW) end
-  if keyp("down") and cursor_place + BYTES_PER_ROW < size then move_to(cursor_place + BYTES_PER_ROW) end
-  if keyp("pageup") then move_to(cursor_place - ROWS * BYTES_PER_ROW) end
-  if keyp("pagedown") then move_to(cursor_place + ROWS * BYTES_PER_ROW) end
+  if keyp("left", true) then move_to(cursor_place - 1) end
+  if keyp("right", true) then move_to(cursor_place + 1) end
+  if keyp("up", true) and cursor_place >= BYTES_PER_ROW then move_to(cursor_place - BYTES_PER_ROW) end
+  if keyp("down", true) and cursor_place + BYTES_PER_ROW < size then move_to(cursor_place + BYTES_PER_ROW) end
+  if keyp("pageup", true) then move_to(cursor_place - ROWS * BYTES_PER_ROW) end
+  if keyp("pagedown", true) then move_to(cursor_place + ROWS * BYTES_PER_ROW) end
   if keyp("home") then move_to(0) end
   if keyp("end") then move_to(size - 1) end
 
@@ -139,8 +139,8 @@ end
 
 local function handle_control_keys()
   if keyp("s") then save() end
-  if keyp("z") then go_back() end
-  if keyp("y") then go_forward() end
+  if keyp("z", true) then go_back() end
+  if keyp("y", true) then go_forward() end
 end
 
 local function click(x, y)

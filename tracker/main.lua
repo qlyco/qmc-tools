@@ -381,10 +381,10 @@ function _init()
 end
 
 local function use_keys()
-  if keyp("up") then cursor_row = (cursor_row - 1) % ROWS end
-  if keyp("down") then cursor_row = (cursor_row + 1) % ROWS end
-  if keyp("left") then cursor_channel = (cursor_channel - 1) % CHANNELS end
-  if keyp("right") then cursor_channel = (cursor_channel + 1) % CHANNELS end
+  if keyp("up", true) then cursor_row = (cursor_row - 1) % ROWS end
+  if keyp("down", true) then cursor_row = (cursor_row + 1) % ROWS end
+  if keyp("left", true) then cursor_channel = (cursor_channel - 1) % CHANNELS end
+  if keyp("right", true) then cursor_channel = (cursor_channel + 1) % CHANNELS end
   if keyp("z") then octave = math.max(octave - 1, -4) end
   if keyp("x") then octave = math.min(octave + 1, 3) end
 
@@ -401,7 +401,7 @@ local function use_keys()
     move_down()
   end
 
-  if keyp("delete") or keyp("backspace") then
+  if keyp("delete", true) or keyp("backspace", true) then
     write_cell(cursor_row, cursor_channel, NO_NOTE, 0, 0)
     move_down()
   end
@@ -430,8 +430,8 @@ function _update()
 
   if key("ctrl") then
     if keyp("s") then save() end
-    if keyp("z") then change_history(undo.back) end
-    if keyp("y") then change_history(undo.forward) end
+    if keyp("z", true) then change_history(undo.back) end
+    if keyp("y", true) then change_history(undo.forward) end
   else
     use_keys()
   end

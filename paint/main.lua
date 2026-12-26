@@ -305,12 +305,12 @@ function _update()
 
   if key("ctrl") then
     if keyp("s") then save() end
-    if keyp("z") then change_history(undo.back) end
-    if keyp("y") then change_history(undo.forward) end
+    if keyp("z", true) then change_history(undo.back) end
+    if keyp("y", true) then change_history(undo.forward) end
   end
 
-  if keyp("left") then select_sprite(selected - 1) end
-  if keyp("right") then select_sprite(selected + 1) end
+  if keyp("left", true) then select_sprite(selected - 1) end
+  if keyp("right", true) then select_sprite(selected + 1) end
 end
 
 local function mouse_cell()

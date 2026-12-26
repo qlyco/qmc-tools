@@ -158,7 +158,7 @@ end
 function _update()
   if keyp("escape") then exit() end
   if keyp("enter") then press("=") end
-  if keyp("backspace") then press("<") end
+  if keyp("backspace", true) then press("<") end
 
   for character in readtext():gmatch(".") do
     local label = BUTTON_FOR_KEY[character] or character
