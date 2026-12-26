@@ -1,4 +1,4 @@
-local ui = include("ui")
+local ui = include("libui")
 
 local CHAR_WIDTH = 8
 local CHAR_HEIGHT = 12

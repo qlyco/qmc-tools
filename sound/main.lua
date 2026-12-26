@@ -1,5 +1,5 @@
-local ui = include("ui")
-local undo = include("undo")
+local ui = include("libui")
+local undo = include("libundo")
 
 local RATE = 22050
 local WAVE_LENGTH = 84

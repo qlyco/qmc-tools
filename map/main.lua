@@ -1,5 +1,5 @@
-local ui = include("ui")
-local undo = include("undo")
+local ui = include("libui")
+local undo = include("libundo")
 
 local LEFT = 184
 local TOP = 8
@@ -104,7 +104,7 @@ end
 -- Without a fitting tile size there are no sprites, but the image stays chosen.
 local function load_image(new_path, width, height)
   local had_sprites = sprites ~= nil
-  local is_ok, result = pcall(loadsprites, new_path, width, height)
+  local is_ok, result = pcall(loadspr, new_path, width, height)
 
   image_path = new_path
   image_name = image_path:match("[^/]*$")
@@ -404,7 +404,7 @@ local function draw_map()
   local width, height = view_size()
 
   clip(LEFT, TOP, width, height)
-  camera(scroll_x - LEFT, scroll_y - TOP)
+  camera2d(scroll_x - LEFT, scroll_y - TOP)
   fillrect(scroll_x, scroll_y, width, height, PANEL_COLOR)
 
   if sprites then
@@ -420,7 +420,7 @@ local function draw_map()
     rect(column * tile_width, row * tile_height, tile_width, tile_height, TEXT_COLOR)
   end
 
-  camera()
+  camera2d()
   clip()
 end
 
@@ -444,7 +444,7 @@ local function draw_tiles()
     local tile = i > 0 and i - 1 or nil
 
     if tile and sprites then
-      sprite(sprites, tile, x + 1, y + 1)
+      drawspr(sprites, tile, x + 1, y + 1)
     else
       rect(x + 3, y + 3, tile_width - 4, tile_height - 4, QUIET_COLOR)
     end

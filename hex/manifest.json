@@ -3,5 +3,8 @@
   "files": [
     "manifest.json",
     "main.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/libui"
   ]
 }

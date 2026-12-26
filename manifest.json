@@ -3,10 +3,11 @@
     "calc": "A calculator",
     "edit": "Edit text files: edit hello.lua",
     "hex": "View and edit bytes: hex hero.bmp",
+    "imgview": "Look at an image: imgview hero.bmp",
     "map": "Create maps: map level.qmap",
+    "meshview": "Look at a 3D model: meshview ship.obj",
     "paint": "Draw sprites: paint hero.bmp 16 16",
     "sound": "Create sound effects: sound jump.wav",
-    "tracker": "Create songs: tracker tune.qsong",
-    "view": "Look at an image: view hero.bmp"
+    "tracker": "Create songs: tracker tune.qsong"
   }
 }

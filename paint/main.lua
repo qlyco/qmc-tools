@@ -1,5 +1,5 @@
-local ui = include("ui")
-local undo = include("undo")
+local ui = include("libui")
+local undo = include("libundo")
 
 local LEFT = 120
 local TOP = 8
@@ -255,14 +255,14 @@ local function save()
   end
 
   local file = { width = width, height = height, columns = columns, pixels = table.concat(parts) }
-  local is_ok = pcall(storesprites, path, file)
+  local is_ok = pcall(storespr, path, file)
 
   is_changed = is_changed and not is_ok
   ui.toast(is_ok and "Saved" or "Cannot save")
 end
 
 local function load_sprites()
-  local file = loadsprites(path, width, height)
+  local file = loadspr(path, width, height)
   local size = width * height
 
   columns = file.columns
@@ -467,7 +467,7 @@ local function draw_strip()
     local picture = { width = width, height = height, pixels = buffer.tostring(sprites[i]) }
 
     fillrect(x, STRIP_TOP, width + 2, height + 2, PANEL_COLOR)
-    sprite(picture, 0, x + 1, STRIP_TOP + 1)
+    drawspr(picture, 0, x + 1, STRIP_TOP + 1)
 
     if i == selected then
       rect(x, STRIP_TOP, width + 2, math.min(height + 2, STRIP_HEIGHT), TEXT_COLOR)

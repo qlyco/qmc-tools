@@ -5,6 +5,7 @@
     "main.lua"
   ],
   "needs": [
-    "qlycoworks.com/qmc-libs/undo"
+    "qlycoworks.com/qmc-libs/libui",
+    "qlycoworks.com/qmc-libs/libundo"
   ]
 }

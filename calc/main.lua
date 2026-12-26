@@ -1,4 +1,4 @@
-local ui = include("ui")
+local ui = include("libui")
 
 local LEFT = 180
 local TOP = 20

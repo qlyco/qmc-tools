@@ -1,5 +1,5 @@
-local ui = include("ui")
-local undo = include("undo")
+local ui = include("libui")
+local undo = include("libundo")
 
 local CHANNELS = 4
 local ROWS = 32

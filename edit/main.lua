@@ -1,5 +1,5 @@
-local ui = include("ui")
-local undo = include("undo")
+local ui = include("libui")
+local undo = include("libundo")
 
 local CHAR_WIDTH = 8
 local CHAR_HEIGHT = 12
@@ -349,6 +349,7 @@ function _update()
   -- Typing without a break is one step.
   if frames_until_step then
     frames_until_step -= 1
+
     if frames_until_step == 0 or row ~= old_row then add_undo_step() end
   end
 

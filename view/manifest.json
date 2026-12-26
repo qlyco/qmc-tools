@@ -1,7 +1,0 @@
-{
-  "description": "Look at an image: view hero.bmp",
-  "files": [
-    "manifest.json",
-    "main.lua"
-  ]
-}
