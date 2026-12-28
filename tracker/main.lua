@@ -14,6 +14,7 @@ local FINETUNES_PER_SEMITONE = 8
 local SLOWEST_TEMPO = 32
 local FASTEST_TEMPO = 255
 local DEFAULT_TEMPO = 125
+local PREVIEW_SECONDS = 1
 
 local NOTE_KEYS = { "a", "w", "s", "e", "d", "f", "t", "g", "y", "h", "u", "j", "k" }
 local HEX_DIGITS = "0123456789abcdef"
@@ -271,6 +272,13 @@ local function get_heard_sound()
   return song.instruments[selected_instrument]
 end
 
+local function release_note()
+  if held_key then
+    stopsound(held_key.channel)
+    held_key = nil
+  end
+end
+
 local function press_note(number)
   local sound = get_heard_sound()
   local note = math.min((octave - patterns.LOWEST_OCTAVE) * patterns.NOTES_PER_OCTAVE + number, patterns.NOTE_COUNT)
@@ -280,6 +288,7 @@ local function press_note(number)
     return
   end
 
+  release_note()
   playsound(sound, cursor_channel, note - patterns.MIDDLE_NOTE)
   held_key = { key = NOTE_KEYS[number], channel = cursor_channel }
 
@@ -410,9 +419,14 @@ local function save_as()
   uiplus.save_box(path, ".mod", store_song)
 end
 
+local function close_choices()
+  choices, selected_choice = nil, nil
+  stopsound(cursor_channel)
+end
+
 local function leave()
   if choices then
-    choices, selected_choice = nil, nil
+    close_choices()
   elseif is_changed then
     uiplus.leave_box(save)
   else
@@ -517,13 +531,12 @@ end
 local PAGE_KEYS = { Pattern = use_pattern_keys, Sounds = use_sound_keys, Song = use_song_keys }
 
 function _update()
-  if ui.is_popup_open() then
-    return
+  if held_key and not key(held_key.key) then
+    release_note()
   end
 
-  if held_key and not key(held_key.key) then
-    stopsound(held_key.channel)
-    held_key = nil
+  if ui.is_popup_open() then
+    return
   end
 
   if playing then
@@ -795,6 +808,17 @@ local function draw_choice(number, x, y)
   text(name, x + 26, y + 1, TEXT_COLOR)
 end
 
+-- A repeating sound fades out, because it has no end.
+local function play_preview(sound)
+  local preview = table.clone(sound)
+
+  if sound.repeats then
+    preview.decay, preview.sustain = PREVIEW_SECONDS, 0
+  end
+
+  playsound(preview, cursor_channel)
+end
+
 local function select_choice(number)
   local choice = choices[number]
   local is_ok, sound = pcall(sounds.load, choice)
@@ -802,7 +826,7 @@ local function select_choice(number)
   if is_ok then
     choice.sound = sound
     selected_choice = number
-    playsound(sound, cursor_channel)
+    play_preview(sound)
   else
     ui.toast(sound == sounds.TOO_LONG and sound or "Not a WAV file")
   end
@@ -821,10 +845,10 @@ local function draw_choices()
 
   if ui.button("OK", LEFT, LIST_ICONS_TOP, 70, ICON_SIZE) and sound then
     song.instruments[selected_instrument] = sound
-    choices, selected_choice = nil, nil
+    close_choices()
     mark_changed()
   elseif ui.button("Cancel", LEFT + 80, LIST_ICONS_TOP, 70, ICON_SIZE) then
-    choices, selected_choice = nil, nil
+    close_choices()
   end
 end
 
