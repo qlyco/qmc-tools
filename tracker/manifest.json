@@ -1,9 +1,11 @@
 {
-  "description": "Create songs: tracker tune.qsong",
+  "description": "Create songs: tracker tune.mod",
   "files": [
     "manifest.json",
     "icons.bmp",
-    "main.lua"
+    "main.lua",
+    "patterns.lua",
+    "sounds.lua"
   ],
   "needs": [
     "qlycoworks.com/qmc-libs/libui",

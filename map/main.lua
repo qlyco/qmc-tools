@@ -155,8 +155,7 @@ local function open_map()
   height = height or is_new and DEFAULT_HEIGHT or map.height
 
   if math.min(width, height) < 1 or math.max(width, height) > LARGEST_SIZE then
-    print("the map size must be 1x1 to " .. LARGEST_SIZE .. "x" .. LARGEST_SIZE)
-    exit(1)
+    error("the map size must be 1x1 to " .. LARGEST_SIZE .. "x" .. LARGEST_SIZE, 0)
   end
 
   if width ~= map.width or height ~= map.height then
@@ -253,8 +252,7 @@ end
 
 function _init()
   if tile_width == nil or tile_width < 1 or tile_height < 1 then
-    print("usage: map <file> <image> <tile size> <map size>, like map town.qmap town.bmp 16x16 40x30")
-    exit(1)
+    error("usage: map <file> <image> <tile size> <map size>, like map town.qmap town.bmp 16x16 40x30", 0)
   end
 
   open_map()

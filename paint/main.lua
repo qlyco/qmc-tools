@@ -232,8 +232,7 @@ end
 
 function _init()
   if grid_width == nil or grid_width < 1 or grid_height < 1 then
-    print("usage: paint <file> <grid size>, like paint town.bmp 16x16")
-    exit(1)
+    error("usage: paint <file> <grid size>, like paint town.bmp 16x16", 0)
   end
 
   if path and fstat(path) == "file" then
