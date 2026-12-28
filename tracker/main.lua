@@ -144,9 +144,21 @@ local function patterns_to_strings()
   return strings
 end
 
+-- The patterns use the numbers of the instruments, so empty slots have to stay in the list.
+local function fill_empty_slots(instruments)
+  local filled = {}
+
+  for i = 1, MOST_INSTRUMENTS do
+    filled[i] = instruments[i] or sounds.EMPTY
+  end
+
+  return filled
+end
+
 local function to_playable_song()
   local playable_song = table.clone(song)
 
+  playable_song.instruments = fill_empty_slots(song.instruments)
   playable_song.patterns = patterns_to_strings()
 
   return playable_song
@@ -396,14 +408,10 @@ local function store_song(new_path)
   local saved_song = to_playable_song()
   local is_used = patterns.find_used_samples(song.patterns)
 
-  saved_song.instruments = {}
-
-  for i = 1, MOST_INSTRUMENTS do
-    local instrument = song.instruments[i]
-
-    local is_saved = instrument and (is_used[i] or not instrument.is_from_start)
-
-    saved_song.instruments[i] = is_saved and instrument or sounds.EMPTY
+  for i, instrument in saved_song.instruments do
+    if instrument.is_from_start and not is_used[i] then
+      saved_song.instruments[i] = sounds.EMPTY
+    end
   end
 
   storesong(new_path, saved_song)
@@ -438,7 +446,7 @@ local function open_song()
   local loaded_song = loadsong(path)
 
   for i, instrument in loaded_song.instruments do
-    if #instrument.samples == 0 then
+    if #instrument.samples == 0 and instrument.name == "" then
       loaded_song.instruments[i] = nil
     end
   end
