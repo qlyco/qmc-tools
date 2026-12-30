@@ -50,8 +50,8 @@ local TOOLS = {
   { name = "Move", icon = 6 },
 }
 
-local icons = loadspr(appdir() .. "/icons.bmp", 16, 16)
-local checker = loadspr(appdir() .. "/checker.bmp")
+local icons = loadspr(appdir() .. "/icons.png", 16, 16)
+local checker = loadspr(appdir() .. "/checker.png")
 local view = uiplus.view.new(0, VIEW_TOP, VIEW_WIDTH, VIEW_HEIGHT)
 
 local path = args[1] and fullpath(args[1])
@@ -111,11 +111,11 @@ local function store_picture(new_path)
 end
 
 local function save(on_saved)
-  uiplus.save(path, ".bmp", store_picture, on_saved)
+  uiplus.save(path, ".png", store_picture, on_saved)
 end
 
 local function save_as()
-  uiplus.save_box(path, ".bmp", store_picture)
+  uiplus.save_box(path, ".png", store_picture)
 end
 
 local function leave()
@@ -232,7 +232,7 @@ end
 
 function _init()
   if grid_width == nil or grid_width < 1 or grid_height < 1 then
-    error("usage: paint <file> <grid size>, like paint town.bmp 16x16", 0)
+    error("usage: paint <file> <grid size>, like paint town.png 16x16", 0)
   end
 
   if path and fstat(path) == "file" then

@@ -1,8 +1,8 @@
 {
-  "description": "Create maps: map level.qmap",
+  "description": "Create maps: map2d level.qmap",
   "files": [
     "manifest.json",
-    "icons.bmp",
+    "icons.png",
     "main.lua"
   ],
   "needs": [

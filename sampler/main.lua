@@ -73,7 +73,7 @@ local SLIDERS = {
   { name = "Volume", unit = "percent", high = 100 },
 }
 
-local icons = loadspr(appdir() .. "/icons.bmp", 16, 16)
+local icons = loadspr(appdir() .. "/icons.png", 16, 16)
 local page = "Wave"
 local path = args[1] and fullpath(args[1])
 local source = "Square"

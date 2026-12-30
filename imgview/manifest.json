@@ -1,5 +1,5 @@
 {
-  "description": "Look at an image: imgview hero.bmp",
+  "description": "Look at an image: imgview hero.png",
   "files": [
     "manifest.json",
     "main.lua"

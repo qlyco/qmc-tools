@@ -47,7 +47,7 @@ local MODES = { "Tiles", "Masks" }
 local SAVE_ICON = 7
 local ERASER_ICON = 8
 
-local icons = loadspr(appdir() .. "/icons.bmp", 16, 16)
+local icons = loadspr(appdir() .. "/icons.png", 16, 16)
 local view = uiplus.view.new(0, VIEW_TOP, VIEW_WIDTH, VIEW_HEIGHT)
 
 local path = args[1] and fullpath(args[1])
@@ -123,7 +123,7 @@ local function find_images()
   end
 
   for _, name in ls(folder .. "/") do
-    if name:lower():match("%.bmp$") then
+    if name:lower():match("%.png$") then
       table.insert(names, name)
     end
   end
@@ -131,10 +131,10 @@ local function find_images()
   return names
 end
 
--- A map like town.qmap starts with town.bmp, if there is one.
+-- A map like town.qmap starts with town.png, if there is one.
 local function open_image()
   local images = find_images()
-  local same_name = path and path:gsub("^.*/", ""):gsub("%.%w+$", "") .. ".bmp"
+  local same_name = path and path:gsub("^.*/", ""):gsub("%.%w+$", "") .. ".png"
   local name = table.find(images, same_name) and same_name or images[1]
   local first_path = args[2] and fullpath(args[2]) or name and folder .. "/" .. name
 
@@ -214,7 +214,7 @@ local function choose_image()
   if #choices > 0 then
     ui.menu(choices, 0, VIEW_TOP)
   else
-    ui.toast("No .bmp file in this folder")
+    ui.toast("No .png file in this folder")
   end
 end
 
@@ -252,7 +252,7 @@ end
 
 function _init()
   if tile_width == nil or tile_width < 1 or tile_height < 1 then
-    error("usage: map <file> <image> <tile size> <map size>, like map town.qmap town.bmp 16x16 40x30", 0)
+    error("usage: map2d <file> <image> <tile size> <map size>, like map2d town.qmap town.png 16x16 40x30", 0)
   end
 
   open_map()

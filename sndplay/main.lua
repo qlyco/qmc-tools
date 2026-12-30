@@ -44,7 +44,7 @@ if not is_ok then
   exit(1)
 end
 
-local icons = loadspr(appdir() .. "/icons.bmp", ICON_SIZE - 2, ICON_SIZE - 2)
+local icons = loadspr(appdir() .. "/icons.png", ICON_SIZE - 2, ICON_SIZE - 2)
 local length = #sound.samples
 local columns = {}
 local start_position = 0

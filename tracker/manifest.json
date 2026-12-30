@@ -2,7 +2,7 @@
   "description": "Create songs: tracker tune.mod",
   "files": [
     "manifest.json",
-    "icons.bmp",
+    "icons.png",
     "main.lua",
     "patterns.lua",
     "sounds.lua"

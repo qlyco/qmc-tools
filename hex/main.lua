@@ -23,7 +23,7 @@ local SAVE_COLOR = 17
 local CURSOR_COLOR = 25
 local OTHER_CURSOR_COLOR = 1
 
-local icons = loadspr(appdir() .. "/icons.bmp", ICON_SIZE - 2, ICON_SIZE - 2)
+local icons = loadspr(appdir() .. "/icons.png", ICON_SIZE - 2, ICON_SIZE - 2)
 local path = ""
 local bytes = buffer.create(0)
 local size = 0

@@ -2,7 +2,7 @@
   "description": "Create sounds: sampler jump.wav",
   "files": [
     "manifest.json",
-    "icons.bmp",
+    "icons.png",
     "main.lua"
   ],
   "needs": [

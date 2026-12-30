@@ -39,7 +39,7 @@ for word in KEYWORD_LIST:gmatch("%a+") do
   KEYWORDS[word] = true
 end
 
-local icons = loadspr(appdir() .. "/icons.bmp", ICON_SIZE - 2, ICON_SIZE - 2)
+local icons = loadspr(appdir() .. "/icons.png", ICON_SIZE - 2, ICON_SIZE - 2)
 local path = args[1] and fullpath(args[1])
 local lines = { "" }
 local row = 1

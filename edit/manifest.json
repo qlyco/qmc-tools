@@ -2,7 +2,7 @@
   "description": "Edit text files: edit hello.lua",
   "files": [
     "manifest.json",
-    "icons.bmp",
+    "icons.png",
     "main.lua"
   ],
   "needs": [

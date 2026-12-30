@@ -2,11 +2,12 @@
   "packages": {
     "calc": "A calculator",
     "edit": "Edit text files: edit hello.lua",
-    "hex": "View and edit bytes: hex hero.bmp",
-    "imgview": "Look at an image: imgview hero.bmp",
-    "map": "Create maps: map level.qmap",
+    "hex": "View and edit bytes: hex hero.png",
+    "imgview": "Look at an image: imgview hero.png",
+    "map2d": "Create maps: map2d level.qmap",
+    "map3d": "Create 3D models with tiles: map3d house.obj",
     "meshview": "Look at a 3D model: meshview ship.obj",
-    "paint": "Draw pictures: paint town.bmp 16x16",
+    "paint": "Draw pictures: paint town.png 16x16",
     "sampler": "Create sounds: sampler jump.wav",
     "sndplay": "Play a sound: sndplay jump.wav",
     "tracker": "Create songs: tracker tune.mod"

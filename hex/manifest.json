@@ -1,8 +1,8 @@
 {
-  "description": "View and edit bytes: hex hero.bmp",
+  "description": "View and edit bytes: hex hero.png",
   "files": [
     "manifest.json",
-    "icons.bmp",
+    "icons.png",
     "main.lua"
   ],
   "needs": [

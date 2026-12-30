@@ -87,7 +87,7 @@ local COPY_ICON = 13
 local REMOVE_ICON = 15
 local AGAIN_ICON = 16
 
-local icons = loadspr(appdir() .. "/icons.bmp", 16, 16)
+local icons = loadspr(appdir() .. "/icons.png", 16, 16)
 local path = args[1] and fullpath(args[1])
 local song = { name = "", instruments = {}, patterns = {}, order = { 1 }, repeats = true, loop_start = 1 }
 local order_index = 1

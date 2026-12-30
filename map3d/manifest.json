@@ -1,0 +1,24 @@
+{
+  "description": "Create 3D models with tiles: map3d house.obj",
+  "files": [
+    "manifest.json",
+    "brush.lua",
+    "building.lua",
+    "camera.lua",
+    "cutting.lua",
+    "faces.lua",
+    "files.lua",
+    "icons.png",
+    "main.lua",
+    "selecting.lua",
+    "shaping.lua",
+    "sheet.lua",
+    "swatches.lua",
+    "vectors.lua"
+  ],
+  "needs": [
+    "qlycoworks.com/qmc-libs/libui",
+    "qlycoworks.com/qmc-libs/libuiplus",
+    "qlycoworks.com/qmc-libs/libundo"
+  ]
+}

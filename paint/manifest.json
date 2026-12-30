@@ -1,9 +1,9 @@
 {
-  "description": "Draw pictures: paint town.bmp 16x16",
+  "description": "Draw pictures: paint town.png 16x16",
   "files": [
     "manifest.json",
-    "checker.bmp",
-    "icons.bmp",
+    "checker.png",
+    "icons.png",
     "main.lua",
     "picture.lua"
   ],
