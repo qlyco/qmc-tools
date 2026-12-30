@@ -366,10 +366,10 @@ function _break()
   if has_selection() and not ui.is_popup_open() then copy() end
 end
 
--- Until the mouse button is released. The same key again unlocks it.
+-- Until the mouse button is released. The same key again unlocks it. New tiles stay on their plane.
 local function lock_axis()
   for axis, name in AXIS_NAMES do
-    if keyp(name:lower()) then
+    if keyp(name:lower()) and axis ~= stroke.fixed_axis then
       stroke.axis = stroke.axis ~= axis and axis or nil
       stroke.last_x = nil
     end
@@ -379,7 +379,7 @@ end
 function _update()
   camera.use_mouse(is_mouse_in_view())
 
-  if stroke and (stroke.handle or stroke.point) then lock_axis() end
+  if stroke and stroke.start then lock_axis() end
   if ui.is_popup_open() or stroke then return end
 
   if key("ctrl") then
@@ -550,6 +550,14 @@ local function draw_cells(x, y)
   local right, up = faces.find_position(stroke.plane, stroke.side, point)
   local column, row = (right - stroke.left) // width, (up - stroke.bottom) // height
 
+  -- A straight line from the first tile.
+  if stroke.axis then
+    if stroke.axis == faces.PLANE_AXES[stroke.plane.axis][1] then row = 0 else column = 0 end
+
+    all, stroke.is_done = table.clone(stroke.all), {}
+    stroke.last_column, stroke.last_row = 0, 0
+  end
+
   if tool == SQUARE then
     all = table.clone(stroke.all)
     fill(math.min(column, 0), math.min(row, 0), math.max(column, 0), math.max(row, 0))
@@ -706,11 +714,13 @@ local function start_stroke(x, y)
   if tool == BLOCK then stroke_plane, side = block_plane(x, y) end
 
   local point = plane_point(x, y, stroke_plane)
+  ---@type any
+  local handle = tool == SHAPE and shaping.find_handle(shown, selection, x, y) or nil
 
   stroke = {
     x = x, y = y, all = table.clone(all), shown = shown, plane = stroke_plane, side = side,
     face = face, is_done = {}, selection = selection, selected = selecting.to_list(all, selection),
-    handle = tool == SHAPE and shaping.find_handle(shown, selection, x, y) or nil,
+    handle = handle,
   }
 
   if point then
@@ -718,8 +728,18 @@ local function start_stroke(x, y)
     stroke.last_column, stroke.last_row = 0, 0
   end
 
+  if handle then
+    stroke.start = handle.face.pivot or handle.points[1]
+  elseif stroke.left and (tool == PENCIL or tool == SQUARE or tool == BLOCK) and not is_erasing then
+    local width, height = step_size(stroke_plane)
+    local center = { { width / 2, height / 2 } }
+
+    stroke.start = faces.on_plane(stroke_plane, side, stroke.left, stroke.bottom, center)[1]
+    stroke.fixed_axis = stroke_plane.axis
+  end
+
   if tool == SELECT and face and selection[face] and not key("shift") then
-    stroke.point = face_point
+    stroke.point, stroke.start = face_point, face_point
     stroke.move_plane = { axis = plane.axis, level = face_point[plane.axis] }
   end
 
@@ -864,8 +884,7 @@ local function draw_selection()
 end
 
 local function draw_axis()
-  local start = stroke.point or stroke.handle.face.pivot or stroke.handle.points[1]
-  local from, to = table.clone(start), table.clone(start)
+  local from, to = table.clone(stroke.start), table.clone(stroke.start)
 
   from[stroke.axis] -= AXIS_LENGTH
   to[stroke.axis] += AXIS_LENGTH
@@ -1022,18 +1041,19 @@ local function use_sheet()
 end
 
 local function status_text()
+  local name = stroke and stroke.axis and tool .. " " .. AXIS_NAMES[stroke.axis] or tool
+
   if stroke and stroke.movement then
     local x, y, z = table.unpack(stroke.movement)
-    local name = stroke.axis and tool .. " " .. AXIS_NAMES[stroke.axis] or tool
     return string.format("%s  %d %d %d px", name, x / PIXEL, y / PIXEL, z / PIXEL)
   elseif stroke and stroke.pixels then
-    return tool .. "  " .. stroke.pixels .. " px"
+    return name .. "  " .. stroke.pixels .. " px"
   elseif sheet.is_dragging() and edited == nil then
     local left, top, right, bottom = brush.range(area)
     return string.format("%dx%d px", right - left, bottom - top)
   end
 
-  return tool .. "  " .. PLANE_NAMES[plane.axis] .. " " .. plane.level / PIXEL .. " px"
+  return name .. "  " .. PLANE_NAMES[plane.axis] .. " " .. plane.level / PIXEL .. " px"
 end
 
 function _draw()

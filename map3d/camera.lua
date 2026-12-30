@@ -19,6 +19,9 @@ local camera = {
   LEFT_BUTTON = LEFT_BUTTON,
 }
 local old_x, old_y = 0, 0
+local old_buttons = 0
+-- Only when the button was pressed in the view.
+local is_moving = false
 
 local function directions()
   local right = { math.cos(camera.angle), 0, -math.sin(camera.angle) }
@@ -39,12 +42,14 @@ function camera.use_mouse(is_in_view)
   local x, y, buttons, wheel = mouse()
   local moved_x, moved_y = x - old_x, y - old_y
 
-  old_x, old_y = x, y
+  if old_buttons == 0 then is_moving = is_in_view end
 
-  if buttons == RIGHT_BUTTON then
+  old_x, old_y, old_buttons = x, y, buttons
+
+  if is_moving and buttons == RIGHT_BUTTON then
     camera.angle += moved_x * TURN_SPEED
     camera.tilt = math.clamp(camera.tilt + moved_y * TURN_SPEED, -math.pi / 2, math.pi / 2)
-  elseif buttons == MIDDLE_BUTTON then
+  elseif is_moving and buttons == MIDDLE_BUTTON then
     local right, up = directions()
     camera.target = vectors.add(camera.target, right, -moved_x * camera.pixel_size())
     camera.target = vectors.add(camera.target, up, moved_y * camera.pixel_size())
