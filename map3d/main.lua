@@ -56,6 +56,8 @@ local TOOLS = {
 -- The number is the axis that the plane is on.
 local PLANES = { { "Floor", "1", 2 }, { "Front", "2", 3 }, { "Side", "3", 1 } }
 local PLANE_NAMES = { "Side", "Floor", "Front" }
+local AXIS_NAMES = { "X", "Y", "Z" }
+local AXIS_LENGTH = 50
 local ERASER_ICON, FIRST_PLANE_ICON, TURN_ICON, FLIP_ICON, SAVE_ICON = 9, 10, 13, 14, 15
 local TRIANGLE_ICON = 16
 
@@ -364,9 +366,20 @@ function _break()
   if has_selection() and not ui.is_popup_open() then copy() end
 end
 
+-- Until the mouse button is released. The same key again unlocks it.
+local function lock_axis()
+  for axis, name in AXIS_NAMES do
+    if keyp(name:lower()) then
+      stroke.axis = stroke.axis ~= axis and axis or nil
+      stroke.last_x = nil
+    end
+  end
+end
+
 function _update()
   camera.use_mouse(is_mouse_in_view())
 
+  if stroke and (stroke.handle or stroke.point) then lock_axis() end
   if ui.is_popup_open() or stroke then return end
 
   if key("ctrl") then
@@ -649,10 +662,18 @@ end
 
 -- The selection moves on a plane like the one that is chosen, through the point under the mouse.
 local function move_selection(x, y)
-  local point = plane_point(x, y, stroke.move_plane)
-  if point == nil then return end
+  local movement
 
-  stroke.movement = vectors.snap(vectors.add(point, stroke.point, -1), PIXEL)
+  if stroke.axis then
+    movement = camera.axis_movement(stroke.point, stroke.axis, x - stroke.x, y - stroke.y)
+  else
+    local point = plane_point(x, y, stroke.move_plane)
+    if point == nil then return end
+
+    movement = vectors.add(point, stroke.point, -1)
+  end
+
+  stroke.movement = vectors.snap(movement, PIXEL)
   all, selection = selecting.move(stroke.all, stroke.selection, stroke.movement)
 end
 
@@ -660,7 +681,7 @@ end
 local function shape(x, y)
   if stroke.handle == nil then return end
 
-  all = shaping.move(stroke.all, stroke.handle, x - stroke.x, y - stroke.y, PIXEL)
+  all = shaping.move(stroke.all, stroke.handle, x - stroke.x, y - stroke.y, PIXEL, stroke.axis)
   stroke.movement = stroke.handle.movement
   selection = {}
 
@@ -842,9 +863,20 @@ local function draw_selection()
   for i in edited.chosen do draw_lines_around(edited.faces[i], CHOSEN_COLOR) end
 end
 
+local function draw_axis()
+  local start = stroke.point or stroke.handle.face.pivot or stroke.handle.points[1]
+  local from, to = table.clone(start), table.clone(start)
+
+  from[stroke.axis] -= AXIS_LENGTH
+  to[stroke.axis] += AXIS_LENGTH
+  camera.draw_line(from, to, CURSOR_COLOR, AXIS_LENGTH)
+end
+
 -- What a click would change.
 local function draw_cursor(x, y)
   local _, _, face = camera.find_face(shown, x, y)
+
+  if stroke and stroke.axis then draw_axis() end
 
   if tool == SHAPE then
     local handle = stroke and stroke.handle or not stroke and shaping.find_handle(shown, selection, x, y)
@@ -858,6 +890,8 @@ local function draw_cursor(x, y)
     local _, lines = find_loop(x, y)
 
     for _, ends in lines or {} do camera.draw_line(ends[1], ends[2], CURSOR_COLOR, 1) end
+  elseif tool == INSET and stroke then
+    for _, inner_face in stroke.inner or { stroke.face } do draw_lines_around(inner_face, CURSOR_COLOR) end
   elseif is_erasing or tool == PAINT or tool == PICKER or tool == PULL or tool == INSET then
     if face and not stroke then draw_outline(face) end
   elseif stroke then
@@ -990,7 +1024,8 @@ end
 local function status_text()
   if stroke and stroke.movement then
     local x, y, z = table.unpack(stroke.movement)
-    return string.format("%s  %d %d %d px", tool, x / PIXEL, y / PIXEL, z / PIXEL)
+    local name = stroke.axis and tool .. " " .. AXIS_NAMES[stroke.axis] or tool
+    return string.format("%s  %d %d %d px", name, x / PIXEL, y / PIXEL, z / PIXEL)
   elseif stroke and stroke.pixels then
     return tool .. "  " .. stroke.pixels .. " px"
   elseif sheet.is_dragging() and edited == nil then

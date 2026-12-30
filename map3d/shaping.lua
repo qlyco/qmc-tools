@@ -130,13 +130,17 @@ local function to_keys(points)
   return keys
 end
 
-function shaping.move(all, handle, moved_x, moved_y, step)
+-- locked_axis is nil when the movement is free.
+function shaping.move(all, handle, moved_x, moved_y, step, locked_axis)
+  local start = handle.face.pivot or handle.points[1]
   local movement
 
-  if handle.is_face then
+  if locked_axis then
+    movement = vectors.snap(camera.axis_movement(start, locked_axis, moved_x, moved_y), step)
+  elseif handle.is_face then
     movement = shaping.pull_movement(handle.face, moved_x, moved_y, step)
   else
-    movement = vectors.snap(camera.plane_movement(handle.face.pivot or handle.points[1], moved_x, moved_y), step)
+    movement = vectors.snap(camera.plane_movement(start, moved_x, moved_y), step)
   end
 
   handle.movement = movement

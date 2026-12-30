@@ -92,6 +92,14 @@ function camera.distance_along(point, direction, moved_x, moved_y)
   return (moved_x * width + moved_y * height) / length
 end
 
+-- A movement of the mouse along only one axis.
+function camera.axis_movement(point, axis, moved_x, moved_y)
+  local direction = { 0, 0, 0 }
+  direction[axis] = 1
+
+  return vectors.add({ 0, 0, 0 }, direction, camera.distance_along(point, direction, moved_x, moved_y))
+end
+
 -- Splits a movement of the mouse into the two axes that the camera sees best.
 function camera.plane_movement(point, moved_x, moved_y)
   local _, _, forward = directions()
