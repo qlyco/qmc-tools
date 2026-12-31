@@ -85,13 +85,12 @@ end
 -- center is nil for the middle of the faces.
 function selecting.flipped(list, axis, center)
   local low, high = faces.range(list)
-  local right = faces.PLANE_AXES[axis][1]
-  local sum = center and 2 * center[right] or low[right] + high[right]
+  local sum = center and 2 * center[axis] or low[axis] + high[axis]
 
   return selecting.changed(list, function(point)
     local flipped = table.clone(point)
 
-    flipped[right] = sum - point[right]
+    flipped[axis] = sum - point[axis]
 
     return flipped
   end, true)

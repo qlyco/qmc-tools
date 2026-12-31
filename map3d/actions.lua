@@ -238,9 +238,18 @@ function actions.rotate()
   if editor.is_anything_selected() then rotating.start(nil) end
 end
 
+-- With a drawing tool, it flips the next tile.
 function actions.flip()
   if editor.has_selected_tiles() then
-    change_selected(function(list) return selecting.flipped(list, editor.plane.axis, editor.cursor) end)
+    local choices = {}
+
+    for axis, name in constants.AXIS_NAMES do
+      table.insert(choices, { name, function()
+        change_selected(function(list) return selecting.flipped(list, axis, editor.cursor) end)
+      end })
+    end
+
+    ui.message_box("Flip", choices)
   elseif editor.is_editing then
     editor.area.is_flipped = not editor.area.is_flipped
   end
