@@ -18,8 +18,8 @@ Tools for [qmc](https://github.com/qlyco/qmc). In qmc, `pkg list qlycoworks.com/
 
 `edit`, `paint`, `map2d`, `map3d`, `sampler` and `tracker` open a new file without a name.
 In `paint` and `map2d`, the right button erases, the middle button moves the view and the wheel zooms.
-In `map3d`, the right button turns the view, the middle button moves it and the wheel zooms. Up and Down move the plane.
-While you drag, X, Y and Z lock the movement or the new tiles to that axis.
+In `map3d`, the middle button turns the view, with Shift it moves, and the wheel zooms. Tab changes between objects and tiles.
+The keys are like in Blender: G moves, R rotates, E pulls, I insets, X deletes. While something moves, X, Y and Z lock the axis, and you can type a number.
 In `tracker`, A to K are the notes, 0 to 9 set the volume, O silences the channel and R repeats the last effect.
 
 After a change, run `pkg pack` on the package and then on this folder. qmc downloads the files from GitHub Pages.

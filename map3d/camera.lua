@@ -9,7 +9,7 @@ local ZOOM_SPEED = 1.15
 local CLOSEST = 2
 local FARTHEST = 100
 local SAME_DEPTH = 0.00001
-local LEFT_BUTTON, RIGHT_BUTTON, MIDDLE_BUTTON = 1, 2, 4
+local LEFT_BUTTON, MIDDLE_BUTTON = 1, 4
 
 local VIEW_CENTER_X = 140
 local VIEW_CENTER_Y = 98
@@ -38,15 +38,16 @@ function camera.pixel_size()
   return camera.distance / FOCAL_LENGTH
 end
 
-function camera.use_mouse(is_in_view)
+-- The middle button turns, and moves with Shift.
+function camera.use_mouse(is_in_view, is_locked)
   local x, y, buttons, wheel = mouse()
   local moved_x, moved_y = x - old_x, y - old_y
 
-  if old_buttons == 0 then is_moving = is_in_view end
+  if old_buttons == 0 or is_locked then is_moving = is_in_view and not is_locked end
 
   old_x, old_y, old_buttons = x, y, buttons
 
-  if is_moving and buttons == RIGHT_BUTTON then
+  if is_moving and buttons == MIDDLE_BUTTON and not key("shift") then
     camera.angle += moved_x * TURN_SPEED
     camera.tilt = math.clamp(camera.tilt + moved_y * TURN_SPEED, -math.pi / 2, math.pi / 2)
   elseif is_moving and buttons == MIDDLE_BUTTON then
@@ -55,7 +56,7 @@ function camera.use_mouse(is_in_view)
     camera.target = vectors.add(camera.target, up, moved_y * camera.pixel_size())
   end
 
-  if is_in_view then
+  if is_in_view and not is_locked then
     camera.distance = math.clamp(camera.distance * ZOOM_SPEED ^ -wheel, CLOSEST, FARTHEST)
   end
 end
@@ -164,7 +165,7 @@ local function depth_at(a, b, c, x, y)
   return 1 / ((1 - v - w) / a.far + v / b.far + w / c.far)
 end
 
--- Returns the closest face at a position on the screen, the point there, and the face as it is shown.
+-- Returns the closest face at a position on the screen, and the point there.
 -- When a tile is on top of another one, that's the newer one.
 function camera.find_face(faces, x, y)
   local best, best_depth = nil, math.huge
@@ -183,7 +184,7 @@ function camera.find_face(faces, x, y)
 
   if best == nil then return nil end
 
-  return best.source or best, vectors.add(camera.position, camera.ray(x, y), best_depth), best
+  return best, vectors.add(camera.position, camera.ray(x, y), best_depth)
 end
 
 -- Draws in pieces, so that other parts can cover some of them.

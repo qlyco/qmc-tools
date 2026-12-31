@@ -1,4 +1,4 @@
--- Blocks, pulled faces and billboards.
+-- Blocks and pulled faces.
 local brush = include("brush.lua")
 local faces = include("faces.lua")
 local vectors = include("vectors.lua")
@@ -99,7 +99,7 @@ local function find_walls(all, direction)
   for _, face in all do
     local is_wall = #face.points == 4 and math.abs(vectors.dot(face.normal, direction)) < SAME_DIRECTION
 
-    for first, point in is_wall and face.pivot == nil and face.points or {} do
+    for first, point in is_wall and face.points or {} do
       local key = to_wall_key(point, face.points[first % 4 + 1])
 
       walls[key] = walls[key] or {}
@@ -193,7 +193,7 @@ function building.pull(all, pulled, movement, is_outside, area, image)
     local face, number = users[1].face, users[1].number
     local a, b = face.points[number], face.points[number % #face.points + 1]
 
-    if #users == 1 and face.pivot == nil and faces.to_key(a) ~= faces.to_key(b) then
+    if #users == 1 and faces.to_key(a) ~= faces.to_key(b) then
       add_wall(all, walls, a, b, direction, length, is_outside, tile_height, uvs)
     end
   end
@@ -204,14 +204,6 @@ function building.pull(all, pulled, movement, is_outside, area, image)
   end
 
   return moved
-end
-
-function building.billboard(pivot, area, image)
-  local points, uvs = brush.cut_out(area, image)
-  local plane = { axis = 3, level = pivot[3] }
-  local width = brush.size(area)
-
-  return faces.new(faces.on_plane(plane, -1, pivot[1] - width / 2, pivot[2], points), uvs, pivot)
 end
 
 return building

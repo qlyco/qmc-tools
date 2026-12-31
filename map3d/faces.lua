@@ -1,6 +1,5 @@
 -- A face has points and the positions of these points in the image, from 0 to 1.
 -- Faces are never changed, a changed face is a new one.
--- The faces of a billboard also have a pivot, the middle of its bottom.
 local vectors = include("vectors.lua")
 
 local faces = {}
@@ -41,7 +40,7 @@ local function to_bytes(points, uvs)
 end
 
 -- Faces with the same key are at the same place and look in the same direction.
-function faces.new(points, uvs, pivot)
+function faces.new(points, uvs)
   local normal = vectors.normal(points) or { 0, 0, 0 }
   local keys = {}
 
@@ -49,10 +48,10 @@ function faces.new(points, uvs, pivot)
 
   table.sort(keys)
 
-  local place = (pivot and "billboard " or "") .. table.concat(keys, " ")
+  local place = table.concat(keys, " ")
 
   return {
-    points = points, uvs = uvs, pivot = pivot, normal = normal, bytes = to_bytes(points, uvs),
+    points = points, uvs = uvs, normal = normal, bytes = to_bytes(points, uvs),
     key = place .. " " .. faces.to_key(normal),
     opposite_key = place .. " " .. faces.to_key(vectors.add({ 0, 0, 0 }, normal, -1)),
   }
@@ -63,7 +62,7 @@ function faces.moved(face, movement)
 
   for i, point in face.points do points[i] = vectors.add(point, movement, 1) end
 
-  return faces.new(points, face.uvs, face.pivot and vectors.add(face.pivot, movement, 1))
+  return faces.new(points, face.uvs)
 end
 
 -- The same face, but only visible from the other side.
@@ -86,24 +85,6 @@ function faces.with_other_fold(face)
   end
 
   return faces.new(points, uvs)
-end
-
--- A billboard as the camera sees it.
-function faces.turned(face, angle)
-  local points = {}
-
-  for i, point in face.points do
-    local distance = point[1] - face.pivot[1]
-    points[i] = {
-      face.pivot[1] + distance * math.cos(angle), point[2], face.pivot[3] - distance * math.sin(angle),
-    }
-  end
-
-  return { points = points, uvs = face.uvs, bytes = to_bytes(points, face.uvs), source = face }
-end
-
-function faces.is_same_billboard(a, b)
-  return a.pivot and b.pivot and faces.to_key(a.pivot) == faces.to_key(b.pivot)
 end
 
 -- The edges of all faces, with the faces that they belong to.
@@ -158,10 +139,8 @@ function faces.rectangle(plane, side, left, bottom, width, height)
   return faces.on_plane(plane, side, left, bottom, { { 0, height }, { 0, 0 }, { width, 0 }, { width, height } })
 end
 
--- The plane of a face and the side with its front. Nothing for sloped faces and billboards.
+-- The plane of a face and the side with its front. Nothing for sloped faces.
 function faces.find_plane(face)
-  if face.pivot then return nil end
-
   for axis = 1, 3 do
     if math.abs(face.normal[axis]) > 1 - SAME_PLACE then
       return { axis = axis, level = face.points[1][axis] }, math.sign(face.normal[axis])
@@ -189,13 +168,7 @@ function faces.remove(all, key)
   if i then table.remove(all, i) end
 end
 
-function faces.erase(all, face)
-  for i = #all, 1, -1 do
-    if all[i].key == face.key or faces.is_same_billboard(all[i], face) then table.remove(all, i) end
-  end
-end
-
-function faces.is_triangle(face)
+local function is_triangle(face)
   local keys, count = {}, 0
 
   for _, point in face.points do
@@ -223,7 +196,7 @@ function faces.remove_inside(all, plane, side, left, bottom, width, height, keep
     local is_same_plane = face_plane and face_plane.axis == plane.axis and face_side == side
       and math.abs(face_plane.level - plane.level) < SAME_PLACE
 
-    if is_same_plane and not (keeps_triangles and faces.is_triangle(all[i])) then
+    if is_same_plane and not (keeps_triangles and is_triangle(all[i])) then
       local count = 0
 
       for _, point in all[i].points do
@@ -235,12 +208,11 @@ function faces.remove_inside(all, plane, side, left, bottom, width, height, keep
   end
 end
 
--- Billboards only count with their pivot.
 function faces.range(list)
   local low, high = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
 
   for _, face in list do
-    for _, point in face.pivot and { face.pivot } or face.points do
+    for _, point in face.points do
       for axis = 1, 3 do
         low[axis], high[axis] = math.min(low[axis], point[axis]), math.max(high[axis], point[axis])
       end
@@ -250,26 +222,16 @@ function faces.range(list)
   return low, high
 end
 
--- Faces that share a moved point follow it, so they stay connected. Billboards only follow their pivot.
--- With only, a table with faces as keys, the other faces stay.
-function faces.move_points(all, moved_points, moved_pivots, movement, only)
+-- corners has the numbers of the points that change, for each face.
+function faces.change_corners(all, corners, change_point)
   local result = {}
 
   for i, face in all do
-    local points, is_moved = {}, false
-    local can_move = only == nil or only[face]
+    local points = table.clone(face.points)
 
-    for k, point in face.points do
-      local is_point_moved = can_move and moved_points[faces.to_key(point)]
-      points[k] = is_point_moved and vectors.add(point, movement, 1) or point
-      is_moved = is_moved or is_point_moved
-    end
+    for number in corners[face] or {} do points[number] = change_point(points[number]) end
 
-    if face.pivot then
-      result[i] = can_move and moved_pivots[faces.to_key(face.pivot)] and faces.moved(face, movement) or face
-    else
-      result[i] = is_moved and faces.new(points, face.uvs) or face
-    end
+    result[i] = corners[face] and faces.new(points, face.uvs) or face
   end
 
   return result

@@ -1,6 +1,5 @@
--- Finds and moves the points of the tiles.
+-- Finds the points of the tiles, and draws them.
 local camera = include("camera.lua")
-local faces = include("faces.lua")
 local vectors = include("vectors.lua")
 
 local shaping = {}
@@ -61,91 +60,43 @@ local function find_corners(face, x, y)
   return nil
 end
 
--- What the mouse would move: a corner, an edge, or a whole face.
--- An edge of the selection takes the rest of its line with it, and the middle takes the whole selection.
--- When nothing is selected there, the faces that share the points follow.
-function shaping.find_handle(shown, selection, x, y)
-  local face = camera.find_face(shown, x, y)
+-- What is under the mouse: a corner, an edge, or a whole face. An edge of the selection is as long as its line.
+function shaping.find_handle(all, selection, x, y)
+  local face, point = camera.find_face(all, x, y)
   if face == nil then return nil end
 
-  local handle = { face = face, points = {}, pivots = {} }
+  local first, second = find_corners(face, x, y)
+  if first == nil then return { face = face, points = face.points, is_face = true, start = point } end
 
-  if selection[face] then handle.only = selection end
+  local a, b = face.points[first], second and face.points[second]
+  local handle = { face = face, points = { a, b }, start = a }
 
-  local first, second
-
-  if face.pivot == nil then first, second = find_corners(face, x, y) end
-
-  if first then
-    handle.points = { face.points[first], second and face.points[second] }
-  elseif face.pivot then
-    handle.pivots = { face.pivot }
-  else
-    handle.points = face.points
-    handle.is_face = true
-  end
-
-  if not selection[face] or first and not second then return handle end
-
-  local a, b = handle.points[1], handle.points[2]
-
-  handle.points = table.clone(handle.points)
-
-  for other in selection do
-    if other.pivot and not first then table.insert(handle.pivots, other.pivot) end
-
-    for _, point in other.pivot and {} or other.points do
-      if not first or is_on_line(point, a, b) then table.insert(handle.points, point) end
+  for other in b and selection[face] and selection or {} do
+    for _, other_point in other.points do
+      if is_on_line(other_point, a, b) then table.insert(handle.points, other_point) end
     end
   end
 
   return handle
 end
 
--- How far the mouse pulls a face along its normal.
-local function pull_distance(face, moved_x, moved_y)
-  local distance = camera.distance_along(face.points[1], face.normal, moved_x, moved_y)
+-- How far the mouse pulls along a normal.
+local function pull_distance(start, normal, moved_x, moved_y)
+  local distance = camera.distance_along(start, normal, moved_x, moved_y)
 
-  -- The face looks at the camera.
+  -- It points at the camera.
   if distance == 0 then distance = -moved_y * camera.pixel_size() end
 
   return distance
 end
 
--- Returns the movement, and if it goes out of the front of the face.
-function shaping.pull_movement(face, moved_x, moved_y, step)
-  local distance = vectors.round_to(pull_distance(face, moved_x, moved_y), step)
-  local movement = vectors.add({ 0, 0, 0 }, face.normal, distance)
+function shaping.pull_movement(start, normal, moved_x, moved_y, step)
+  local distance = vectors.round_to(pull_distance(start, normal, moved_x, moved_y), step)
+  local movement = vectors.add({ 0, 0, 0 }, normal, distance)
 
   for axis = 1, 3 do movement[axis] = vectors.round_to(movement[axis], step) end
 
-  return movement, distance > 0
-end
-
-local function to_keys(points)
-  local keys = {}
-
-  for _, point in points do keys[faces.to_key(point)] = true end
-
-  return keys
-end
-
--- locked_axis is nil when the movement is free.
-function shaping.move(all, handle, moved_x, moved_y, step, locked_axis)
-  local start = handle.face.pivot or handle.points[1]
-  local movement
-
-  if locked_axis then
-    movement = vectors.snap(camera.axis_movement(start, locked_axis, moved_x, moved_y), step)
-  elseif handle.is_face then
-    movement = shaping.pull_movement(handle.face, moved_x, moved_y, step)
-  else
-    movement = vectors.snap(camera.plane_movement(start, moved_x, moved_y), step)
-  end
-
-  handle.movement = movement
-
-  return faces.move_points(all, to_keys(handle.points), to_keys(handle.pivots), movement, handle.only)
+  return movement
 end
 
 local function draw_square(point, size, color)
@@ -157,19 +108,18 @@ local function draw_square(point, size, color)
   end
 end
 
-function shaping.draw(handle)
-  local movement = handle.movement or { 0, 0, 0 }
+function shaping.draw_point(point)
+  draw_square(point, 3, HOVER_COLOR)
+end
 
-  if handle.movement == nil and handle.face.pivot == nil then
-    for i, point in handle.face.points do
-      camera.draw_line(point, handle.face.points[i % #handle.face.points + 1], POINT_COLOR, 1)
-    end
-
-    for _, point in handle.face.points do draw_square(point, 3, POINT_COLOR) end
+function shaping.draw_handle(handle)
+  for i, point in handle.face.points do
+    camera.draw_line(point, handle.face.points[i % #handle.face.points + 1], POINT_COLOR, 1)
   end
 
-  for _, point in handle.points do draw_square(vectors.add(point, movement, 1), 3, HOVER_COLOR) end
-  for _, pivot in handle.pivots do draw_square(vectors.add(pivot, movement, 1), 3, HOVER_COLOR) end
+  for _, point in handle.face.points do draw_square(point, 3, POINT_COLOR) end
+
+  for _, point in handle.points do shaping.draw_point(point) end
 end
 
 return shaping
